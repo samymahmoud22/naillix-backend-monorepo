@@ -21,6 +21,12 @@
     "format:check": "npm run format:check --workspace=@naillix/api",
     "test": "npm run test --workspace=@naillix/api",
     "test:cov": "npm run test:cov --workspace=@naillix/api",
-    "test:e2e": "npm run test:e2e --workspace=@naillix/api"
+    "test:int": "npm run test:int --workspace=@naillix/api",
+    "test:e2e": "npm run test:e2e --workspace=@naillix/api",
+    "prisma:validate": "npm run prisma:validate --workspace=@naillix/api",
+    "prisma:generate": "npm run prisma:generate --workspace=@naillix/api",
+    "prisma:migrate:dev": "npm run prisma:migrate:dev --workspace=@naillix/api",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy --workspace=@naillix/api",
+    "prisma:seed": "npm run prisma:seed --workspace=@naillix/api"
   }
 }

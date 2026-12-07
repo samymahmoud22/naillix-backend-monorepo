@@ -1,11 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { EnvConfig } from '../../common/config/env.validation';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import type { LivenessResponseDto, ReadinessResponseDto } from './dto/health.dto';
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly configService: ConfigService<EnvConfig, true>) {}
+  constructor(
+    private readonly configService: ConfigService<EnvConfig, true>,
+    private readonly prismaService: PrismaService,
+  ) {}
 
   getLiveness(): LivenessResponseDto {
     return {
@@ -18,13 +22,22 @@ export class HealthService {
     };
   }
 
-  getReadiness(verbose = false): ReadinessResponseDto {
+  async getReadiness(verbose = false): Promise<ReadinessResponseDto> {
+    const dbHealth = await this.prismaService.checkHealth();
+
+    if (dbHealth.status === 'down') {
+      throw new ServiceUnavailableException('PostgreSQL database is unreachable');
+    }
+
     const base: ReadinessResponseDto = {
       status: 'ready',
       service: 'naillix-api',
       checks: {
         api: 'up',
-        database: 'pending_phase_02',
+        database: dbHealth.status,
+        ...(verbose && dbHealth.latencyMs !== undefined
+          ? { databaseLatencyMs: dbHealth.latencyMs }
+          : {}),
         redis: 'pending_phase_10',
         storage: 'pending_phase_05',
         aiService: 'pending_phase_07',

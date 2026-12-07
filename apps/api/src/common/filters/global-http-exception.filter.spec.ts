@@ -1,4 +1,5 @@
 import { ArgumentsHost, BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { ErrorResponsePayload, GlobalHttpExceptionFilter } from './global-http-exception.filter';
 
 describe('GlobalHttpExceptionFilter', () => {
@@ -67,6 +68,42 @@ describe('GlobalHttpExceptionFilter', () => {
     expect(body.details).toEqual(['property bad should not exist']);
     expect(body.requestId).toBe('req-test-123');
     expect(body.path).toBe('/api/v1/health?bad=1');
+  });
+
+  it('maps Prisma P2002 unique violations to 409 RESOURCE_CONFLICT without leaking SQL', () => {
+    const filter = new GlobalHttpExceptionFilter();
+    const { host, getStatus, getBody } = createMockHost('/api/v1/consultations');
+
+    const prismaUniqueErr = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the fields: (`doctor_id`,`scheduled_at`)',
+      {
+        code: 'P2002',
+        clientVersion: '6.5.0',
+      },
+    );
+
+    filter.catch(prismaUniqueErr, host);
+
+    expect(getStatus()).toBe(409);
+    const body = getBody();
+    expect(body.statusCode).toBe(409);
+    expect(body.errorCode).toBe('RESOURCE_CONFLICT');
+    expect(body.message).not.toContain('doctor_id');
+  });
+
+  it('maps Prisma P2025 missing record errors to 404 RESOURCE_NOT_FOUND', () => {
+    const filter = new GlobalHttpExceptionFilter();
+    const { host, getStatus, getBody } = createMockHost('/api/v1/scans/missing');
+
+    const prismaNotFoundErr = new Prisma.PrismaClientKnownRequestError('Record not found', {
+      code: 'P2025',
+      clientVersion: '6.5.0',
+    });
+
+    filter.catch(prismaNotFoundErr, host);
+
+    expect(getStatus()).toBe(404);
+    expect(getBody().errorCode).toBe('RESOURCE_NOT_FOUND');
   });
 
   it('masks unexpected non-HTTP errors as 500 without leaking internals', () => {

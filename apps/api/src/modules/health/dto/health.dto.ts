@@ -35,8 +35,11 @@ export class ReadinessChecksDto {
   @ApiProperty({ example: 'up' })
   api!: 'up';
 
-  @ApiProperty({ example: 'pending_phase_02' })
-  database!: string;
+  @ApiProperty({ example: 'up' })
+  database!: 'up' | 'down' | 'not_configured';
+
+  @ApiPropertyOptional({ example: 1.42 })
+  databaseLatencyMs?: number;
 
   @ApiProperty({ example: 'pending_phase_10' })
   redis!: string;

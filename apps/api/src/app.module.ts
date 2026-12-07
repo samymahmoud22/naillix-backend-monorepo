@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './common/config/env.validation';
 import { AppLoggerModule } from './common/logger/logger.module';
+import { PrismaModule } from './common/prisma/prisma.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -13,6 +14,7 @@ import { HealthModule } from './modules/health/health.module';
       validate: validateEnv,
     }),
     AppLoggerModule,
+    PrismaModule,
     HealthModule,
   ],
 })

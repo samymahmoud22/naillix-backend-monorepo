@@ -1,0 +1,765 @@
+// ============================================================================
+// Naillix Backend — PostgreSQL 16 Prisma Schema (Phase 02)
+// Source of Truth: docs/DATABASE_SCHEMA.md & docs/FINAL_ARCHITECTURE.md
+// All timestamps use UTC (@db.Timestamptz(6)).
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// Database Enums
+// ----------------------------------------------------------------------------
+
+enum UserRole {
+  patient
+  doctor
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+  deleted
+}
+
+enum LocaleCode {
+  en
+  ar
+  fr
+}
+
+enum Gender {
+  male
+  female
+}
+
+enum OAuthProvider {
+  google
+  apple
+}
+
+enum OtpPurpose {
+  email_verify
+  password_reset
+  doctor_invite
+}
+
+enum DoctorVerificationStatus {
+  pending
+  verified
+  changes_requested
+  rejected
+  suspended
+}
+
+enum DoctorDocumentType {
+  medical_license
+  national_id
+  specialty_certificate
+}
+
+enum DocumentVerificationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum GeneticDiagnosisFlag {
+  yes
+  no
+  not_sure
+}
+
+enum AiScanStatus {
+  healthy
+  monitor
+  see_a_doctor
+  failed
+}
+
+enum ScanReviewStatus {
+  pending
+  reviewed
+  retake_requested
+}
+
+enum ScanReviewActionType {
+  clinical_review
+  retake_request
+}
+
+enum ConsultationType {
+  video
+  chat
+  clinic
+}
+
+enum ConsultationStatus {
+  pending_payment
+  pending
+  scheduled
+  completed
+  canceled
+  declined
+}
+
+enum ClinicalImpression {
+  healthy
+  monitor
+  see_a_doctor
+}
+
+enum FollowUpInterval {
+  none
+  one_week  @map("1_week")
+  two_weeks @map("2_weeks")
+  one_month @map("1_month")
+}
+
+enum PlanBillingInterval {
+  monthly
+  yearly
+  one_time
+}
+
+enum SubscriptionStatus {
+  active
+  canceled
+  expired
+  past_due
+}
+
+enum PaymentEntityType {
+  subscription
+  consultation
+  ai_report
+}
+
+enum PaymentChannel {
+  bank_card
+  mobile_wallet
+  aman
+  masary
+  valu
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  successful
+  failed
+  cancelled
+  refunded
+}
+
+enum SettlementStatus {
+  pending
+  paid
+  failed
+  retrying
+}
+
+// ----------------------------------------------------------------------------
+// 1. Identity, Auth, Sessions & Preferences
+// ----------------------------------------------------------------------------
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.VarChar(255)
+  passwordHash    String?    @map("password_hash") @db.Text
+  role            UserRole
+  fullName        String     @map("full_name") @db.VarChar(150)
+  phone           String?    @db.VarChar(30)
+  avatarUrl       String?    @map("avatar_url") @db.Text
+  locale          LocaleCode @default(en)
+  timezone        String     @default("Africa/Cairo") @db.VarChar(50)
+  status          UserStatus @default(active)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  oauthAccounts          OAuthAccount[]
+  otpCodes               OtpCode[]
+  refreshTokens          RefreshToken[]
+  passwordHistory        PasswordHistory[]
+  patientProfile         PatientProfile?
+  doctorProfile          DoctorProfile?
+  nailScans              NailScan[]              @relation("PatientNailScans")
+  doctorScanReviews      ScanReview[]            @relation("DoctorScanReviews")
+  patientConsultations   Consultation[]          @relation("PatientConsultations")
+  doctorConsultations    Consultation[]          @relation("DoctorConsultations")
+  authoredClinicalNotes  ConsultationNote[]      @relation("DoctorConsultationNotes")
+  authoredRatings        ConsultationRating[]    @relation("PatientRatings")
+  receivedRatings        ConsultationRating[]    @relation("DoctorRatings")
+  patientConversations   Conversation[]          @relation("PatientConversations")
+  doctorConversations    Conversation[]          @relation("DoctorConversations")
+  sentMessages           Message[]               @relation("SentMessages")
+  notifications          Notification[]
+  notificationPreference NotificationPreference?
+  paymentMethods         PaymentMethodRecord[]
+  subscriptions          Subscription[]
+  payments               Payment[]               @relation("UserPayments")
+  processedRefunds       Payment[]               @relation("AdminProcessedRefunds")
+  invoices               Invoice[]
+  auditLogs              AuditLog[]              @relation("ActorAuditLogs")
+
+  @@index([role, status])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model OAuthAccount {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  provider       OAuthProvider
+  providerUserId String        @map("provider_user_id") @db.VarChar(255)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model OtpCode {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String?    @map("user_id") @db.Uuid
+  email      String     @db.VarChar(255)
+  purpose    OtpPurpose
+  codeHash   String     @map("code_hash") @db.Text
+  attempts   Int        @default(0) @db.SmallInt
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime?  @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose, createdAt(sort: Desc)])
+  @@index([userId])
+  @@map("otp_codes")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  familyId          String    @map("family_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.Text
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  ipAddress         String?   @map("ip_address") @db.VarChar(45)
+  userAgent         String?   @map("user_agent") @db.Text
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PasswordHistory {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  passwordHash String   @map("password_hash") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("password_history")
+}
+
+// ----------------------------------------------------------------------------
+// 2. Patient & Doctor Profiles, Verification & Availability
+// ----------------------------------------------------------------------------
+
+model PatientProfile {
+  userId              String    @id @map("user_id") @db.Uuid
+  dateOfBirth         DateTime? @map("date_of_birth") @db.Date
+  gender              Gender?
+  allergies           Json      @default("[]")
+  medicalConditions   Json      @default("[]") @map("medical_conditions")
+  inheritedConditions Json      @default("[]") @map("inherited_conditions")
+  currentMedications  String?   @map("current_medications") @db.Text
+  notesForDoctor      String?   @map("notes_for_doctor") @db.Text
+  adminAccountNotes   String?   @map("admin_account_notes") @db.Text
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("patient_profiles")
+}
+
+model DoctorProfile {
+  userId             String                   @id @map("user_id") @db.Uuid
+  dateOfBirth        DateTime?                @map("date_of_birth") @db.Date
+  gender             Gender?
+  specialty          String                   @db.VarChar(100)
+  bio                String?                  @db.Text
+  yearsExperience    Int                      @default(0) @map("years_experience")
+  medicalDegree      String?                  @map("medical_degree") @db.VarChar(150)
+  university         String?                  @db.VarChar(200)
+  licenseNumber      String?                  @map("license_number") @db.VarChar(100)
+  licenseExpiresAt   DateTime?                @map("license_expires_at") @db.Date
+  verificationStatus DoctorVerificationStatus @default(pending) @map("verification_status")
+  verificationNotes  String?                  @map("verification_notes") @db.Text
+  verifiedAt         DateTime?                @map("verified_at") @db.Timestamptz(6)
+  clinicName         String?                  @map("clinic_name") @db.VarChar(200)
+  clinicCity         String?                  @map("clinic_city") @db.VarChar(100)
+  clinicAddress      String?                  @map("clinic_address") @db.Text
+  videoFeeEgp        Decimal                  @default(250.00) @map("video_fee_egp") @db.Decimal(10, 2)
+  chatFeeEgp         Decimal                  @default(250.00) @map("chat_fee_egp") @db.Decimal(10, 2)
+  clinicFeeEgp       Decimal                  @default(500.00) @map("clinic_fee_egp") @db.Decimal(10, 2)
+  sessionDurationMin Int                      @default(30) @map("session_duration_min") @db.SmallInt
+  payoutBankLast4    String?                  @map("payout_bank_last4") @db.VarChar(4)
+  payoutBankIbanEnc  String?                  @map("payout_bank_iban_enc") @db.Text
+  ratingAvg          Decimal                  @default(0.00) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount        Int                      @default(0) @map("rating_count")
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents        DoctorDocument[]
+  availabilitySlots DoctorAvailability[]
+  settlements      Settlement[]
+
+  @@index([verificationStatus, specialty])
+  @@index([ratingAvg(sort: Desc)])
+  @@index([videoFeeEgp])
+  @@map("doctor_profiles")
+}
+
+model DoctorDocument {
+  id            String                     @id @default(uuid()) @db.Uuid
+  doctorId      String                     @map("doctor_id") @db.Uuid
+  docType       DoctorDocumentType         @map("doc_type")
+  fileUrl       String                     @map("file_url") @db.Text
+  fileSizeBytes Int                        @map("file_size_bytes")
+  status        DocumentVerificationStatus @default(pending)
+  uploadedAt    DateTime                   @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+
+  @@index([doctorId, docType])
+  @@map("doctor_documents")
+}
+
+model DoctorAvailability {
+  id          String   @id @default(uuid()) @db.Uuid
+  doctorId    String   @map("doctor_id") @db.Uuid
+  dayOfWeek   Int      @map("day_of_week") @db.SmallInt
+  startTime   DateTime @map("start_time") @db.Time(0)
+  endTime     DateTime @map("end_time") @db.Time(0)
+  isAvailable Boolean  @default(true) @map("is_available")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
+
+  @@index([doctorId, dayOfWeek, isAvailable])
+  @@map("doctor_availability")
+}
+
+// ----------------------------------------------------------------------------
+// 3. AI Nail Scans, AI Reports, Scan Images & Doctor Scan Reviews
+// ----------------------------------------------------------------------------
+
+model NailScan {
+  id                   String               @id @default(uuid()) @db.Uuid
+  patientId            String               @map("patient_id") @db.Uuid
+  symptoms             Json                 @default("[]")
+  geneticDiagnosisFlag GeneticDiagnosisFlag @default(not_sure) @map("genetic_diagnosis_flag")
+  patientNote          String?              @map("patient_note") @db.Text
+  aiStatus             AiScanStatus         @map("ai_status")
+  aiConfidence         Decimal?             @map("ai_confidence") @db.Decimal(5, 2)
+  aiFindings           Json                 @default("[]") @map("ai_findings")
+  aiRawResponse        Json?                @map("ai_raw_response")
+  isReportUnlocked     Boolean              @default(false) @map("is_report_unlocked")
+  reportPdfUrl         String?              @map("report_pdf_url") @db.Text
+  reviewStatus         ScanReviewStatus     @default(pending) @map("review_status")
+  deletedAt            DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  patient       User           @relation("PatientNailScans", fields: [patientId], references: [id], onDelete: Restrict)
+  images        ScanImage[]
+  reviews       ScanReview[]
+  consultations Consultation[]
+
+  @@index([patientId, createdAt(sort: Desc)])
+  @@index([aiStatus, reviewStatus])
+  @@index([deletedAt])
+  @@map("nail_scans")
+}
+
+model ScanImage {
+  id            String   @id @default(uuid()) @db.Uuid
+  scanId        String   @map("scan_id") @db.Uuid
+  imageUrl      String   @map("image_url") @db.Text
+  nailLabel     String?  @map("nail_label") @db.VarChar(60)
+  qualityChecks Json?    @map("quality_checks")
+  sortOrder     Int      @default(1) @map("sort_order") @db.SmallInt
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  scan NailScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@index([scanId, sortOrder])
+  @@map("scan_images")
+}
+
+model ScanReview {
+  id             String               @id @default(uuid()) @db.Uuid
+  scanId         String               @map("scan_id") @db.Uuid
+  doctorId       String               @map("doctor_id") @db.Uuid
+  actionType     ScanReviewActionType @map("action_type")
+  assessmentText String?              @map("assessment_text") @db.Text
+  retakeReasons  Json                 @default("[]") @map("retake_reasons")
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  scan   NailScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  doctor User     @relation("DoctorScanReviews", fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([scanId, createdAt(sort: Desc)])
+  @@index([doctorId, createdAt(sort: Desc)])
+  @@map("scan_reviews")
+}
+
+// ----------------------------------------------------------------------------
+// 4. Appointments / Consultations, Clinical Notes & Ratings
+// ----------------------------------------------------------------------------
+
+model Consultation {
+  id                  String             @id @default(uuid()) @db.Uuid
+  patientId           String             @map("patient_id") @db.Uuid
+  doctorId            String             @map("doctor_id") @db.Uuid
+  scanId              String?            @map("scan_id") @db.Uuid
+  type                ConsultationType
+  status              ConsultationStatus @default(pending_payment)
+  scheduledAt         DateTime           @map("scheduled_at") @db.Timestamptz(6)
+  holdExpiresAt       DateTime?          @map("hold_expires_at") @db.Timestamptz(6)
+  durationMin         Int                @default(30) @map("duration_min") @db.SmallInt
+  reasonForVisit      String?            @map("reason_for_visit") @db.Text
+  feeEgp              Decimal            @map("fee_egp") @db.Decimal(10, 2)
+  declineReason       String?            @map("decline_reason") @db.Text
+  canceledAt          DateTime?          @map("canceled_at") @db.Timestamptz(6)
+  previousScheduledAt DateTime?          @map("previous_scheduled_at") @db.Timestamptz(6)
+  videoRoomId         String?            @map("video_room_id") @db.VarChar(120)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Note: Partial unique index uq_doctor_active_slot on (doctor_id, scheduled_at)
+  // WHERE status IN ('pending_payment', 'pending', 'scheduled') is enforced via SQL migration.
+
+  patient        User                @relation("PatientConsultations", fields: [patientId], references: [id], onDelete: Restrict)
+  doctor         User                @relation("DoctorConsultations", fields: [doctorId], references: [id], onDelete: Restrict)
+  scan           NailScan?           @relation(fields: [scanId], references: [id], onDelete: SetNull)
+  clinicalNote   ConsultationNote?
+  rating         ConsultationRating?
+  messages       Message[]
+  settlementItem SettlementItem?
+
+  @@index([doctorId, status, scheduledAt])
+  @@index([patientId, status, scheduledAt])
+  @@index([scanId])
+  @@map("consultations")
+}
+
+model ConsultationNote {
+  consultationId   String             @id @map("consultation_id") @db.Uuid
+  doctorId         String             @map("doctor_id") @db.Uuid
+  impression       ClinicalImpression
+  followUpInterval FollowUpInterval   @default(none) @map("follow_up_interval")
+  notesForPatient  String             @map("notes_for_patient") @db.Text
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  doctor       User         @relation("DoctorConsultationNotes", fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@map("consultation_notes")
+}
+
+model ConsultationRating {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String   @unique @map("consultation_id") @db.Uuid
+  patientId      String   @map("patient_id") @db.Uuid
+  doctorId       String   @map("doctor_id") @db.Uuid
+  rating         Int      @db.SmallInt
+  comment        String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  patient      User         @relation("PatientRatings", fields: [patientId], references: [id], onDelete: Restrict)
+  doctor       User         @relation("DoctorRatings", fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([doctorId, createdAt(sort: Desc)])
+  @@map("consultation_ratings")
+}
+
+// ----------------------------------------------------------------------------
+// 5. Messaging & Notifications
+// ----------------------------------------------------------------------------
+
+model Conversation {
+  id                String    @id @default(uuid()) @db.Uuid
+  patientId         String    @map("patient_id") @db.Uuid
+  doctorId          String    @map("doctor_id") @db.Uuid
+  isFavoritePatient Boolean   @default(false) @map("is_favorite_patient")
+  isFavoriteDoctor  Boolean   @default(false) @map("is_favorite_doctor")
+  lastMessageAt     DateTime? @map("last_message_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  patient  User      @relation("PatientConversations", fields: [patientId], references: [id], onDelete: Restrict)
+  doctor   User      @relation("DoctorConversations", fields: [doctorId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@unique([patientId, doctorId])
+  @@index([patientId, lastMessageAt(sort: Desc)])
+  @@index([doctorId, lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  senderId       String   @map("sender_id") @db.Uuid
+  consultationId String?  @map("consultation_id") @db.Uuid
+  body           String?  @db.Text
+  attachmentUrl  String?  @map("attachment_url") @db.Text
+  isRead         Boolean  @default(false) @map("is_read")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User          @relation("SentMessages", fields: [senderId], references: [id], onDelete: Restrict)
+  consultation Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt(sort: Desc)])
+  @@index([conversationId, isRead])
+  @@map("messages")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String   @db.VarChar(50)
+  title     String   @db.VarChar(200)
+  body      String   @db.Text
+  metadata  Json     @default("{}")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  userId               String   @id @map("user_id") @db.Uuid
+  appointmentReminders Boolean  @default(true) @map("appointment_reminders")
+  doctorReplies        Boolean  @default(true) @map("doctor_replies")
+  scanResults          Boolean  @default(true) @map("scan_results")
+  planReminders        Boolean  @default(true) @map("plan_reminders")
+  consultationRequests Boolean  @default(true) @map("consultation_requests")
+  patientMessages      Boolean  @default(true) @map("patient_messages")
+  settlementUpdates    Boolean  @default(true) @map("settlement_updates")
+  adminAlerts          Json     @default("{}") @map("admin_alerts")
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+// ----------------------------------------------------------------------------
+// 6. Configurable Plans, Subscriptions, Payments (Paymob), Invoices & Settlements
+// ----------------------------------------------------------------------------
+
+model Plan {
+  id               String              @id @default(uuid()) @db.Uuid
+  code             String              @unique @db.VarChar(50)
+  nameEn           String              @map("name_en") @db.VarChar(120)
+  nameAr           String              @map("name_ar") @db.VarChar(120)
+  targetRole       UserRole            @map("target_role")
+  billingInterval  PlanBillingInterval @map("billing_interval")
+  priceEgp         Decimal             @map("price_egp") @db.Decimal(10, 2)
+  currency         String              @default("EGP") @db.VarChar(3)
+  features         Json                @default("[]")
+  isActive         Boolean             @default(true) @map("is_active")
+  isPriceConfirmed Boolean             @default(false) @map("is_price_confirmed")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscriptions Subscription[]
+
+  @@index([targetRole, isActive])
+  @@map("plans")
+}
+
+model PaymentMethodRecord {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  provider    String   @default("paymob") @db.VarChar(30)
+  paymobToken String   @map("paymob_token") @db.Text
+  cardBrand   String?  @map("card_brand") @db.VarChar(30)
+  last4       String   @db.VarChar(4)
+  expiryMonth Int      @map("expiry_month") @db.SmallInt
+  expiryYear  Int      @map("expiry_year") @db.SmallInt
+  isDefault   Boolean  @default(true) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@index([userId, isDefault])
+  @@map("payment_methods")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @map("user_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  planCode           String             @map("plan_code") @db.VarChar(50)
+  status             SubscriptionStatus
+  paymentMethodId    String?            @map("payment_method_id") @db.Uuid
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(6)
+  canceledAt         DateTime?          @map("canceled_at") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  plan          Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
+  paymentMethod PaymentMethodRecord? @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([currentPeriodEnd, status])
+  @@map("subscriptions")
+}
+
+model Payment {
+  id                  String            @id @default(uuid()) @db.Uuid
+  referenceCode       String            @unique @map("reference_code") @db.VarChar(40)
+  userId              String            @map("user_id") @db.Uuid
+  entityType          PaymentEntityType @map("entity_type")
+  entityId            String            @map("entity_id") @db.Uuid
+  amountEgp           Decimal           @map("amount_egp") @db.Decimal(10, 2)
+  platformFeeEgp      Decimal           @default(0.00) @map("platform_fee_egp") @db.Decimal(10, 2)
+  refundedAmountEgp   Decimal           @default(0.00) @map("refunded_amount_egp") @db.Decimal(10, 2)
+  method              PaymentChannel
+  provider            String            @default("paymob") @db.VarChar(30)
+  paymobOrderId       String?           @map("paymob_order_id") @db.VarChar(100)
+  providerTxnId       String?           @unique @map("provider_txn_id") @db.VarChar(100)
+  providerRefundTxnId String?           @unique @map("provider_refund_txn_id") @db.VarChar(100)
+  status              PaymentStatus
+  refundReason        String?           @map("refund_reason") @db.Text
+  refundedByAdminId   String?           @map("refunded_by_admin_id") @db.Uuid
+  refundedAt          DateTime?         @map("refunded_at") @db.Timestamptz(6)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user            User             @relation("UserPayments", fields: [userId], references: [id], onDelete: Restrict)
+  refundedByAdmin User?            @relation("AdminProcessedRefunds", fields: [refundedByAdminId], references: [id], onDelete: SetNull)
+  invoice         Invoice?
+  settlementItems SettlementItem[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("payments")
+}
+
+model Invoice {
+  id                 String    @id @default(uuid()) @db.Uuid
+  invoiceNumber      String    @unique @map("invoice_number") @db.VarChar(40)
+  paymentId          String    @unique @map("payment_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  billingPeriodStart DateTime? @map("billing_period_start") @db.Date
+  billingPeriodEnd   DateTime? @map("billing_period_end") @db.Date
+  pdfUrl             String?   @map("pdf_url") @db.Text
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("invoices")
+}
+
+model Settlement {
+  id                  String           @id @default(uuid()) @db.Uuid
+  doctorId            String           @map("doctor_id") @db.Uuid
+  periodStart         DateTime         @map("period_start") @db.Date
+  periodEnd           DateTime         @map("period_end") @db.Date
+  scheduledPayoutDate DateTime         @map("scheduled_payout_date") @db.Date
+  totalEgp            Decimal          @map("total_egp") @db.Decimal(10, 2)
+  consultationsCount  Int              @default(0) @map("consultations_count")
+  status              SettlementStatus @default(pending)
+  bankLast4           String?          @map("bank_last4") @db.VarChar(4)
+  paidAt              DateTime?        @map("paid_at") @db.Timestamptz(6)
+  failureReason       String?          @map("failure_reason") @db.Text
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  doctor DoctorProfile    @relation(fields: [doctorId], references: [userId], onDelete: Restrict)
+  items  SettlementItem[]
+
+  @@index([doctorId, scheduledPayoutDate(sort: Desc)])
+  @@index([status, scheduledPayoutDate])
+  @@map("settlements")
+}
+
+model SettlementItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  settlementId   String   @map("settlement_id") @db.Uuid
+  consultationId String   @unique @map("consultation_id") @db.Uuid
+  paymentId      String   @map("payment_id") @db.Uuid
+  amountEgp      Decimal  @map("amount_egp") @db.Decimal(10, 2)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  settlement   Settlement   @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  payment      Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([settlementId])
+  @@map("settlement_items")
+}
+
+// ----------------------------------------------------------------------------
+// 7. Audit Logs
+// ----------------------------------------------------------------------------
+
+model AuditLog {
+  id         String    @id @default(uuid()) @db.Uuid
+  actorId    String?   @map("actor_id") @db.Uuid
+  actorRole  UserRole? @map("actor_role")
+  action     String    @db.VarChar(100)
+  targetType String    @map("target_type") @db.VarChar(60)
+  targetId   String?   @map("target_id") @db.Uuid
+  metadata   Json      @default("{}")
+  ipAddress  String?   @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([action, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

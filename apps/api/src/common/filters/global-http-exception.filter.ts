@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { REQUEST_ID_HEADER } from '../logger/logger.module';
 
@@ -28,10 +29,8 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request & { id?: string | number }>();
 
-    const statusCode =
-      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const { statusCode, errorCode, message, details } = this.resolveException(exception);
 
-    const { errorCode, message, details } = this.extractErrorMetadata(exception, statusCode);
     const headerReqId = request.headers[REQUEST_ID_HEADER];
     const requestId =
       request.id !== undefined
@@ -60,20 +59,69 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
     response.status(statusCode).json(payload);
   }
 
-  private extractErrorMetadata(
-    exception: unknown,
+  private resolveException(exception: unknown): {
+    statusCode: number;
+    errorCode: string;
+    message: string;
+    details?: string[];
+  } {
+    if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      return this.mapPrismaError(exception);
+    }
+
+    if (exception instanceof HttpException) {
+      const statusCode = exception.getStatus();
+      const meta = this.extractHttpExceptionMetadata(exception, statusCode);
+      return { statusCode, ...meta };
+    }
+
+    return {
+      statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      errorCode: 'INTERNAL_SERVER_ERROR',
+      message: 'Internal server error',
+    };
+  }
+
+  private mapPrismaError(error: Prisma.PrismaClientKnownRequestError): {
+    statusCode: number;
+    errorCode: string;
+    message: string;
+  } {
+    switch (error.code) {
+      case 'P2002':
+        return {
+          statusCode: HttpStatus.CONFLICT,
+          errorCode: 'RESOURCE_CONFLICT',
+          message: 'A conflicting record already exists for the requested constraint',
+        };
+      case 'P2003':
+        return {
+          statusCode: HttpStatus.CONFLICT,
+          errorCode: 'FOREIGN_KEY_CONFLICT',
+          message: 'Operation violates a relational reference constraint',
+        };
+      case 'P2025':
+        return {
+          statusCode: HttpStatus.NOT_FOUND,
+          errorCode: 'RESOURCE_NOT_FOUND',
+          message: 'Requested database record was not found',
+        };
+      default:
+        return {
+          statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+          errorCode: 'DATABASE_ERROR',
+          message: 'Internal server error',
+        };
+    }
+  }
+
+  private extractHttpExceptionMetadata(
+    exception: HttpException,
     statusCode: number,
   ): { errorCode: string; message: string; details?: string[] } {
     const defaultErrorCode = HttpStatus[statusCode] ?? 'INTERNAL_SERVER_ERROR';
-
-    if (!(exception instanceof HttpException)) {
-      return {
-        errorCode: 'INTERNAL_SERVER_ERROR',
-        message: 'Internal server error',
-      };
-    }
-
     const res = exception.getResponse();
+
     if (typeof res === 'string') {
       return { errorCode: defaultErrorCode, message: res };
     }

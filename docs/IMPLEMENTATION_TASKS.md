@@ -14,12 +14,12 @@
   - **Acceptance:** `docker compose up` starts all services cleanly. | **Tests:** FastAPI `/health` pytest. | **Status:** `DONE`
 
 ### Phase 02 — Database & Prisma
-- **TASK-02.1:** Author `prisma/schema.prisma` for all 22+ models (`users`, `oauth_accounts`, `otp_codes`, `refresh_tokens`, `password_history`, `patient_profiles`, `doctor_profiles`, `doctor_documents`, `doctor_availability`, `nail_scans`, `scan_images`, `scan_reviews`, `consultations`, `consultation_notes`, `consultation_ratings`, `conversations`, `messages`, `notifications`, `notification_preferences`, `plans`, `payment_methods`, `subscriptions`, `payments`, `invoices`, `settlements`, `settlement_items`, `audit_logs`).
-  - **Deps:** TASK-01.1, TASK-01.2 | **Files:** `apps/api/prisma/schema.prisma`, `apps/api/src/common/prisma/prisma.service.ts`
-  - **Acceptance:** `prisma validate` and initial migration succeed. | **Tests:** Schema validation check. | **Status:** `TODO`
+- **TASK-02.1:** Author `prisma/schema.prisma` for all 27 domain models (`users`, `oauth_accounts`, `otp_codes`, `refresh_tokens`, `password_history`, `patient_profiles`, `doctor_profiles`, `doctor_documents`, `doctor_availability`, `nail_scans`, `scan_images`, `scan_reviews`, `consultations`, `consultation_notes`, `consultation_ratings`, `conversations`, `messages`, `notifications`, `notification_preferences`, `plans`, `payment_methods`, `subscriptions`, `payments`, `invoices`, `settlements`, `settlement_items`, `audit_logs`).
+  - **Deps:** TASK-01.1, TASK-01.2 | **Files:** `apps/api/prisma/schema.prisma`, `apps/api/src/common/prisma/prisma.service.ts`, `apps/api/src/common/prisma/prisma.module.ts`
+  - **Acceptance:** `prisma validate` and initial migration succeed. | **Tests:** Schema validation check. | **Status:** `DONE`
 - **TASK-02.2:** Add custom SQL migration for `uq_doctor_active_slot` partial unique index and `CHECK` constraints + synthetic `seed.ts` (configurable `plans` `[PENDING PEND-02]`).
-  - **Deps:** TASK-02.1 | **Files:** `apps/api/prisma/migrations/*`, `apps/api/prisma/seed.ts`
-  - **Acceptance:** Double-booking same slot fails at DB level with `23505`; seed creates synthetic data without real PII. | **Tests:** Migration + constraint integration test. | **Status:** `TODO`
+  - **Deps:** TASK-02.1 | **Files:** `apps/api/prisma/migrations/*`, `apps/api/prisma/seed.ts`, `apps/api/test/database.int-spec.ts`
+  - **Acceptance:** Double-booking same slot fails at DB level with `23505`; seed creates synthetic data without real PII. | **Tests:** Migration + constraint + concurrency integration tests. | **Status:** `DONE`
 
 ### Phase 03 — Authentication
 - **TASK-03.1:** Implement Email/Password Register, Email 6-digit OTP verify/resend, Login (`rememberMe`), Argon2id hashing, and `password_history`.

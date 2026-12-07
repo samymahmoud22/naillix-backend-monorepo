@@ -5,7 +5,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 
-describe('Naillix API Bootstrap & Health (e2e)', () => {
+describe('Naillix API Bootstrap & Database Health (e2e)', () => {
   let app: INestApplication;
   let httpServer: Server;
 
@@ -38,7 +38,7 @@ describe('Naillix API Bootstrap & Health (e2e)', () => {
     });
   });
 
-  it('GET /api/v1/health/ready?verbose=true returns 200 and propagates X-Request-Id', async () => {
+  it('GET /api/v1/health/ready?verbose=true verifies live PostgreSQL connectivity', async () => {
     const customReqId = 'e2e-correlation-id-001';
     const res = await request(httpServer)
       .get('/api/v1/health/ready?verbose=true')
@@ -52,8 +52,12 @@ describe('Naillix API Bootstrap & Health (e2e)', () => {
       timezone: 'Africa/Cairo',
       checks: {
         api: 'up',
+        database: 'up',
       },
     });
+    expect(
+      typeof (res.body as { checks: { databaseLatencyMs?: unknown } }).checks.databaseLatencyMs,
+    ).toBe('number');
   });
 
   it('rejects non-whitelisted query params with normalized 400 error', async () => {

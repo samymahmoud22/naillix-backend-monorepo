@@ -38,8 +38,9 @@ export const REDACTED_LOG_PATHS: string[] = [
       inject: [ConfigService],
       useFactory: (config: ConfigService<EnvConfig, true>) => {
         const nodeEnv = config.get('NODE_ENV', { infer: true });
-        const isTest = nodeEnv === 'test';
-        const isDev = nodeEnv === 'development';
+        const isJest = Boolean(process.env.JEST_WORKER_ID);
+        const isTest = nodeEnv === 'test' || isJest;
+        const isDev = nodeEnv === 'development' && !isJest;
 
         return {
           forRoutes: ['{*path}'],

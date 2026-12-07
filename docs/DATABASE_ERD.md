@@ -1,0 +1,156 @@
+# Database Entity-Relationship Diagram (ERD) — Naillix Backend
+
+**RDBMS:** PostgreSQL 16 (`TIMESTAMPTZ` UTC timestamps, UUIDv4 primary keys, `JSONB` structured payloads, partial unique indexes & SQL `CHECK` constraints).  
+**ORM:** Prisma 6 (`apps/api/prisma/schema.prisma`).
+
+---
+
+## 1. Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    users ||--o{ oauth_accounts : "links (CASCADE)"
+    users ||--o{ otp_codes : "verifies (CASCADE)"
+    users ||--o{ refresh_tokens : "rotates (CASCADE)"
+    users ||--o{ password_history : "tracks (CASCADE)"
+    users ||--o| patient_profiles : "has (CASCADE)"
+    users ||--o| doctor_profiles : "has (CASCADE)"
+    users ||--o| notification_preferences : "configures (CASCADE)"
+    users ||--o{ notifications : "receives (CASCADE)"
+    users ||--o{ payment_methods : "tokenizes (CASCADE)"
+
+    doctor_profiles ||--o{ doctor_documents : "submits (CASCADE)"
+    doctor_profiles ||--o{ doctor_availability : "schedules (CASCADE)"
+    doctor_profiles ||--o{ settlements : "receives (RESTRICT)"
+
+    users ||--o{ nail_scans : "uploads (RESTRICT)"
+    nail_scans ||--o{ scan_images : "contains (CASCADE)"
+    nail_scans ||--o{ scan_reviews : "reviewed_via (CASCADE)"
+    users ||--o{ scan_reviews : "authors (RESTRICT)"
+
+    users ||--o{ consultations : "books_as_patient (RESTRICT)"
+    users ||--o{ consultations : "hosts_as_doctor (RESTRICT)"
+    nail_scans |o--o{ consultations : "attached_to (SET NULL)"
+    consultations ||--o| consultation_notes : "documented_by (CASCADE)"
+    consultations ||--o| consultation_ratings : "rated_by (CASCADE)"
+    consultations ||--o| settlement_items : "settled_in (RESTRICT)"
+
+    users ||--o{ conversations : "patient_thread (RESTRICT)"
+    users ||--o{ conversations : "doctor_thread (RESTRICT)"
+    conversations ||--o{ messages : "contains (CASCADE)"
+    consultations |o--o{ messages : "linked_chat (SET NULL)"
+
+    plans ||--o{ subscriptions : "governs (RESTRICT)"
+    payment_methods |o--o{ subscriptions : "renews_with (SET NULL)"
+    users ||--o{ subscriptions : "holds (RESTRICT)"
+    users ||--o{ payments : "pays (RESTRICT)"
+    payments ||--o| invoices : "generates (RESTRICT)"
+    payments ||--o{ settlement_items : "funds (RESTRICT)"
+    settlements ||--o{ settlement_items : "aggregates (CASCADE)"
+    users |o--o{ audit_logs : "performs (SET NULL)"
+
+    users {
+        uuid id PK
+        varchar email UK
+        text password_hash
+        UserRole role
+        UserStatus status
+        timestamptz deleted_at
+    }
+    patient_profiles {
+        uuid user_id PK,FK
+        jsonb allergies
+        jsonb medical_conditions
+        jsonb inherited_conditions
+    }
+    doctor_profiles {
+        uuid user_id PK,FK
+        varchar specialty
+        DoctorVerificationStatus verification_status
+        decimal video_fee_egp
+        decimal chat_fee_egp
+        decimal clinic_fee_egp
+        smallint session_duration_min
+        decimal rating_avg
+    }
+    nail_scans {
+        uuid id PK
+        uuid patient_id FK
+        AiScanStatus ai_status
+        decimal ai_confidence
+        boolean is_report_unlocked
+        ScanReviewStatus review_status
+        timestamptz deleted_at
+    }
+    consultations {
+        uuid id PK
+        uuid patient_id FK
+        uuid doctor_id FK
+        uuid scan_id FK
+        ConsultationType type
+        ConsultationStatus status
+        timestamptz scheduled_at
+        decimal fee_egp
+    }
+    plans {
+        uuid id PK
+        varchar code UK
+        UserRole target_role
+        PlanBillingInterval billing_interval
+        decimal price_egp
+        boolean is_price_confirmed
+    }
+    payments {
+        uuid id PK
+        varchar reference_code UK
+        PaymentEntityType entity_type
+        uuid entity_id
+        decimal amount_egp
+        varchar provider_txn_id UK
+        PaymentStatus status
+    }
+```
+
+---
+
+## 2. Custom PostgreSQL Partial Unique Indexes & Check Constraints
+
+Implemented via versioned SQL migration (`0002_constraints_and_partial_indexes`):
+
+1. **Concurrent Appointment Double-Booking Prevention (`ADR-002`):**
+   ```sql
+   CREATE UNIQUE INDEX "uq_doctor_active_slot"
+     ON "consultations" ("doctor_id", "scheduled_at")
+     WHERE "status" IN ('pending_payment', 'pending', 'scheduled');
+   ```
+   - Guarantees at the storage engine level that two concurrent booking or rescheduling transactions for the same `(doctor_id, scheduled_at)` cannot both commit while a slot is held or scheduled.
+   - Cancelled or declined consultations automatically release the slot for new bookings.
+
+2. **Single Default Payment Card per User:**
+   ```sql
+   CREATE UNIQUE INDEX "uq_user_default_payment_method"
+     ON "payment_methods" ("user_id")
+     WHERE "is_default" = true;
+   ```
+
+3. **Domain `CHECK` Constraints:**
+   - `doctor_profiles`: `session_duration_min IN (15, 30, 45)`, `video_fee_egp >= 0`, `chat_fee_egp >= 0`, `clinic_fee_egp >= 0`, `years_experience >= 0`, `rating_avg BETWEEN 0 AND 5`, `rating_count >= 0`.
+   - `doctor_documents`: `file_size_bytes > 0 AND file_size_bytes <= 10485760` (max 10 MB).
+   - `doctor_availability`: `day_of_week BETWEEN 0 AND 6`, `end_time > start_time`.
+   - `nail_scans`: `ai_confidence IS NULL OR (ai_confidence >= 0 AND ai_confidence <= 100)`.
+   - `consultations`: `fee_egp >= 0`, `duration_min IN (15, 30, 45)`, `patient_id <> doctor_id`.
+   - `consultation_ratings`: `rating BETWEEN 1 AND 5`.
+   - `conversations`: `patient_id <> doctor_id`.
+   - `payment_methods`: `expiry_month BETWEEN 1 AND 12`.
+   - `plans`: `price_egp >= 0`.
+   - `subscriptions`: `current_period_end > current_period_start`.
+   - `payments`: `amount_egp >= 0`, `platform_fee_egp >= 0`, `refunded_amount_egp >= 0 AND refunded_amount_egp <= amount_egp`.
+   - `settlements`: `total_egp >= 0`, `consultations_count >= 0`, `period_end >= period_start`.
+
+---
+
+## 3. Foreign Key Deletion & Record Preservation Policy (`ADR-005`)
+
+- **Cascade on Ephemeral Auth/Profile Sub-Records (`ON DELETE CASCADE`):** `oauth_accounts`, `otp_codes`, `refresh_tokens`, `password_history`, `patient_profiles`, `doctor_profiles`, `doctor_documents`, `doctor_availability`, `scan_images`, `consultation_notes`, `consultation_ratings`, `messages`, `notifications`, `notification_preferences`, `payment_methods`, `settlement_items` (when parent settlement deleted).
+- **Restrict on Financial & Clinical Ledgers (`ON DELETE RESTRICT`):** `nail_scans.patient_id`, `scan_reviews.doctor_id`, `consultations.patient_id`, `consultations.doctor_id`, `subscriptions.user_id`, `payments.user_id`, `invoices.payment_id`, `invoices.user_id`, `settlements.doctor_id`, `settlement_items.consultation_id`, `settlement_items.payment_id`.
+- **Soft-Deletion Support:** `users.deleted_at` (`status = 'deleted'`) and `nail_scans.deleted_at` preserve clinical/payment referential integrity without implementing unconfirmed auto-purge retention windows (`[PENDING PEND-08]`).

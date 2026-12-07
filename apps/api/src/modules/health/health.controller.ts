@@ -9,9 +9,9 @@ export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
   @Get()
-  @ApiOperation({ summary: 'General service health check' })
+  @ApiOperation({ summary: 'General service and database health check' })
   @ApiOkResponse({ type: ReadinessResponseDto })
-  check(@Query() query: HealthQueryDto): ReadinessResponseDto {
+  async check(@Query() query: HealthQueryDto): Promise<ReadinessResponseDto> {
     return this.healthService.getReadiness(query.verbose === 'true');
   }
 
@@ -23,9 +23,9 @@ export class HealthController {
   }
 
   @Get('ready')
-  @ApiOperation({ summary: 'Readiness probe (/api/v1/health/ready)' })
+  @ApiOperation({ summary: 'Readiness probe including PostgreSQL (/api/v1/health/ready)' })
   @ApiOkResponse({ type: ReadinessResponseDto })
-  checkReady(@Query() query: HealthQueryDto): ReadinessResponseDto {
+  async checkReady(@Query() query: HealthQueryDto): Promise<ReadinessResponseDto> {
     return this.healthService.getReadiness(query.verbose === 'true');
   }
 }
