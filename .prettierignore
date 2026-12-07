@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+figma-design.json
+figma-design-new.json
+figma_extracted
+.venv

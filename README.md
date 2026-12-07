@@ -1,0 +1,136 @@
+# Naillix Backend Monorepo
+
+Backend monorepo for **Naillix** — a nail-health platform connecting **Patients**, **Verified Doctors**, and **Administrators** with AI-assisted nail image guidance, telehealth video/chat consultations, clinic visit booking, and Paymob payments.
+
+> **Medical Disclaimer:** AI-generated scan outputs are informational guidance only and do not constitute or replace a professional medical diagnosis.
+
+---
+
+## 1. Architecture & Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Core Backend API** | NestJS 11 + TypeScript (Strict Mode) — Modular Monolith (`apps/api`) |
+| **AI Inference Service** | Python 3.12+ + FastAPI (`apps/ai-service`) |
+| **Database & ORM** | PostgreSQL 16 + Prisma ORM *(Phase 02)* |
+| **Cache, Pub/Sub & Jobs** | Redis 7 + Socket.IO + BullMQ *(Phases 08–14)* |
+| **Object Storage** | Private S3-compatible bucket (MinIO in local dev / AWS S3 or Cloudflare R2 in prod) |
+| **Payments** | Paymob (Bank Card, Mobile Wallets, Kiosk/Installments) *(Phase 11)* |
+| **Notifications** | Firebase Cloud Messaging (FCM) + Transactional Email (Mailpit in local dev) |
+| **API Docs & Testing** | OpenAPI / Swagger (`/api/docs`), Jest, Supertest, Pytest |
+
+---
+
+## 2. Monorepo Structure
+
+```text
+backend/
+├── apps/
+│   ├── api/                 # NestJS Modular Monolith (/api/v1)
+│   └── ai-service/          # Python FastAPI AI Inference Service (/health, /infer)
+├── docs/                    # 19+ Architecture, Schema, API, Security & Phase reports
+├── scripts/                 # Developer utility scripts (Figma extraction)
+├── docker-compose.yml       # Local dev stack (Postgres 16, Redis 7, MinIO, Mailpit, AI, API)
+├── .env.example             # Environment variable template (no real credentials)
+└── package.json             # Root npm workspace scripts
+```
+
+---
+
+## 3. Prerequisites
+
+- **Node.js** `>= 22.0.0` & **npm** `>= 10.0.0`
+- **Python** `>= 3.11` (for local `apps/ai-service` execution outside Docker)
+- **Docker** & **Docker Compose** (for running PostgreSQL, Redis, MinIO, Mailpit, and containerized services)
+- **Git**
+
+---
+
+## 4. Quick Start (Local Development)
+
+### 4.1 Environment Configuration
+```powershell
+Copy-Item .env.example .env
+```
+Review `.env` and customize local passwords/ports if needed. Never commit `.env` or real credentials.
+
+### 4.2 Install & Run NestJS API (`apps/api`)
+```powershell
+npm install
+npm run start:dev
+```
+- **Base API Prefix:** `http://localhost:3000/api/v1`
+- **Liveness Probe:** `http://localhost:3000/api/v1/health/live`
+- **Readiness Probe:** `http://localhost:3000/api/v1/health/ready`
+- **Swagger OpenAPI UI:** `http://localhost:3000/api/docs`
+
+### 4.3 Run FastAPI AI Service (`apps/ai-service`) Locally
+```powershell
+cd apps/ai-service
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+- **AI Health Endpoint:** `http://localhost:8000/health`
+- **AI OpenAPI UI:** `http://localhost:8000/docs`
+
+### 4.4 Run Full Local Infrastructure via Docker Compose
+```powershell
+docker compose up -d --build
+```
+Services exposed locally:
+- **NestJS API:** `http://localhost:3000/api/v1`
+- **FastAPI AI Service:** `http://localhost:8000/health`
+- **PostgreSQL 16:** `localhost:5432`
+- **Redis 7:** `localhost:6379`
+- **MinIO S3 API / Console:** `http://localhost:9000` / `http://localhost:9001`
+- **Mailpit SMTP / Web UI:** `localhost:1025` / `http://localhost:8025`
+
+---
+
+## 5. Quality Gates & Testing
+
+Run from the repository root:
+
+```powershell
+# Lint (ESLint + Prettier check)
+npm run lint
+npm run format:check
+
+# Strict TypeScript check
+npm run typecheck
+
+# Production build
+npm run build
+
+# Unit tests & coverage
+npm test
+npm run test:cov
+
+# End-to-End tests (Supertest)
+npm run test:e2e
+```
+
+For `apps/ai-service`:
+```powershell
+cd apps/ai-service
+.\.venv\Scripts\python -m pytest
+```
+
+> **Test Data Privacy Rule:** All unit, integration, and E2E tests strictly use synthetic/anonymized fixtures. Never use real patient images or personal health information.
+
+---
+
+## 6. Documentation Index (`docs/`)
+
+- [FINAL_ARCHITECTURE.md](./docs/FINAL_ARCHITECTURE.md) — Complete 22-point engineering architecture
+- [PROJECT_STRUCTURE.md](./docs/PROJECT_STRUCTURE.md) — Monorepo layout & module boundaries
+- [DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — PostgreSQL 16 relational schema & indexes
+- [API_ENDPOINTS.md](./docs/API_ENDPOINTS.md) — `/api/v1` REST endpoint specification
+- [SECURITY_REQUIREMENTS.md](./docs/SECURITY_REQUIREMENTS.md) — RBAC, token rotation, EXIF stripping, Paymob HMAC
+- [ARCHITECTURE_DECISIONS.md](./docs/ARCHITECTURE_DECISIONS.md) — ADRs & `[PENDING]` business decisions
+- [IMPLEMENTATION_TASKS.md](./docs/IMPLEMENTATION_TASKS.md) — 18-phase implementation backlog
+- [ENVIRONMENT_VARIABLES.md](./docs/ENVIRONMENT_VARIABLES.md) — Environment variable reference
+- [TESTING_STRATEGY.md](./docs/TESTING_STRATEGY.md) — Testing pyramid & CI gates
+- [DEPLOYMENT_PLAN.md](./docs/DEPLOYMENT_PLAN.md) — Staging/production deployment & GitHub Actions

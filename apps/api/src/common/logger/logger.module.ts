@@ -1,0 +1,77 @@
+import { randomUUID } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
+import type { EnvConfig } from '../config/env.validation';
+
+export const REQUEST_ID_HEADER = 'x-request-id';
+
+export const REDACTED_LOG_PATHS: string[] = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'req.headers["x-internal-api-key"]',
+  'res.headers["set-cookie"]',
+  '*.password',
+  '*.currentPassword',
+  '*.newPassword',
+  '*.confirmPassword',
+  '*.passwordHash',
+  '*.token',
+  '*.accessToken',
+  '*.refreshToken',
+  '*.paymobToken',
+  '*.otp',
+  '*.code',
+  '*.cvv',
+  '*.cardNumber',
+  '*.allergies',
+  '*.medicalConditions',
+  '*.inheritedConditions',
+  '*.currentMedications',
+  '*.notesForDoctor',
+];
+
+@Module({
+  imports: [
+    PinoLoggerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvConfig, true>) => {
+        const nodeEnv = config.get('NODE_ENV', { infer: true });
+        const isTest = nodeEnv === 'test';
+        const isDev = nodeEnv === 'development';
+
+        return {
+          forRoutes: ['{*path}'],
+          pinoHttp: {
+            level: isTest ? 'silent' : isDev ? 'debug' : 'info',
+            genReqId: (req: IncomingMessage, res: ServerResponse): string => {
+              const incoming = req.headers[REQUEST_ID_HEADER];
+              const reqId =
+                typeof incoming === 'string' && incoming.trim().length > 0
+                  ? incoming.trim()
+                  : randomUUID();
+              res.setHeader('X-Request-Id', reqId);
+              return reqId;
+            },
+            redact: {
+              paths: REDACTED_LOG_PATHS,
+              censor: '[REDACTED]',
+            },
+            transport: isDev
+              ? {
+                  target: 'pino-pretty',
+                  options: {
+                    singleLine: true,
+                    colorize: true,
+                    translateTime: 'SYS:standard',
+                  },
+                }
+              : undefined,
+          },
+        };
+      },
+    }),
+  ],
+})
+export class AppLoggerModule {}

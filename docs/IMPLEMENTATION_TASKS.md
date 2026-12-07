@@ -1,0 +1,114 @@
+# Implementation Tasks — Naillix Backend (18 Phases)
+
+> **Execution Rule:** Implement **one phase at a time**, run required tests, fix all errors, and create a Git commit before starting the next phase.  
+> **Unresolved Items:** Marked `[PENDING]` — use configurable DB/env settings rather than hardcoded assumptions.
+
+---
+
+### Phase 01 — Project Initialization
+- **TASK-01.1:** Initialize NestJS + TypeScript project (`apps/api`), ESLint, Prettier, `ConfigModule` (env validation), Pino logger with PII redaction, global `/api/v1` URI versioning, global `HttpExceptionFilter`, and Swagger setup.
+  - **Deps:** None | **Files:** `apps/api/package.json`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/src/common/config/*`, `apps/api/src/common/filters/*`
+  - **Acceptance:** Server boots, `/api/v1/health/live` returns `200`, Swagger renders at `/api/docs`. | **Tests:** App bootstrap smoke test. | **Status:** `DONE`
+- **TASK-01.2:** Create `docker-compose.yml` (PostgreSQL 16, Redis 7, MinIO, Mailpit) and `apps/ai-service` FastAPI skeleton with `/health`.
+  - **Deps:** None | **Files:** `docker-compose.yml`, `apps/ai-service/app/main.py`, `apps/ai-service/Dockerfile`, `.env.example`
+  - **Acceptance:** `docker compose up` starts all services cleanly. | **Tests:** FastAPI `/health` pytest. | **Status:** `DONE`
+
+### Phase 02 — Database & Prisma
+- **TASK-02.1:** Author `prisma/schema.prisma` for all 22+ models (`users`, `oauth_accounts`, `otp_codes`, `refresh_tokens`, `password_history`, `patient_profiles`, `doctor_profiles`, `doctor_documents`, `doctor_availability`, `nail_scans`, `scan_images`, `scan_reviews`, `consultations`, `consultation_notes`, `consultation_ratings`, `conversations`, `messages`, `notifications`, `notification_preferences`, `plans`, `payment_methods`, `subscriptions`, `payments`, `invoices`, `settlements`, `settlement_items`, `audit_logs`).
+  - **Deps:** TASK-01.1, TASK-01.2 | **Files:** `apps/api/prisma/schema.prisma`, `apps/api/src/common/prisma/prisma.service.ts`
+  - **Acceptance:** `prisma validate` and initial migration succeed. | **Tests:** Schema validation check. | **Status:** `TODO`
+- **TASK-02.2:** Add custom SQL migration for `uq_doctor_active_slot` partial unique index and `CHECK` constraints + synthetic `seed.ts` (configurable `plans` `[PENDING PEND-02]`).
+  - **Deps:** TASK-02.1 | **Files:** `apps/api/prisma/migrations/*`, `apps/api/prisma/seed.ts`
+  - **Acceptance:** Double-booking same slot fails at DB level with `23505`; seed creates synthetic data without real PII. | **Tests:** Migration + constraint integration test. | **Status:** `TODO`
+
+### Phase 03 — Authentication
+- **TASK-03.1:** Implement Email/Password Register, Email 6-digit OTP verify/resend, Login (`rememberMe`), Argon2id hashing, and `password_history`.
+  - **Deps:** TASK-02.1 | **Files:** `apps/api/src/modules/auth/*`
+  - **Acceptance:** Full register -> OTP -> login flow works; wrong password/expired OTP return clean `401`/`400`. | **Tests:** Unit + Auth E2E tests. | **Status:** `TODO`
+- **TASK-03.2:** Implement Refresh Token Rotation with reuse detection, Forgot/Reset/Change Password, Logout, and Google/Apple OAuth JWKS verification (`Apple [PENDING]`).
+  - **Deps:** TASK-03.1 | **Files:** `apps/api/src/modules/auth/strategies/*`, `apps/api/src/modules/auth/oauth.service.ts`
+  - **Acceptance:** Reusing a rotated token revokes token family; password reuse rejected. | **Tests:** Refresh reuse integration test + OAuth unit mocks. | **Status:** `TODO`
+
+### Phase 04 — Users & Permissions
+- **TASK-04.1:** Implement `JwtAuthGuard`, `@Roles()` guard, `@RequireVerifiedDoctor()`, `@RequireActiveSubscription()`, and `PATCH /users/me/preferences` (`en`/`ar`/`fr`).
+  - **Deps:** TASK-03.2 | **Files:** `apps/api/src/common/guards/*`, `apps/api/src/common/decorators/*`, `apps/api/src/modules/users/*`
+  - **Acceptance:** Cross-role unauthorized calls return `403 Forbidden`. | **Tests:** RBAC matrix E2E tests. | **Status:** `TODO`
+- **TASK-04.2:** Implement `DELETE /users/me` (requires `currentPassword`, revokes tokens, anonymizes PII while preserving `RESTRICT` ledger rows `[PENDING PEND-08]`).
+  - **Deps:** TASK-04.1 | **Files:** `apps/api/src/modules/users/account-deletion.service.ts`
+  - **Acceptance:** Deleted account cannot log in; financial/clinical FK integrity remains intact. | **Tests:** Account deletion integration test. | **Status:** `TODO`
+
+### Phase 05 — Patients & Doctors
+- **TASK-05.1:** Implement S3 private storage service + `sharp` EXIF/GPS stripper + pre-signed URL generator (5-min TTL).
+  - **Deps:** TASK-01.2 | **Files:** `apps/api/src/common/storage/storage.service.ts`
+  - **Acceptance:** Uploaded synthetic JPEGs have EXIF stripped and are unreachable without signed URL. | **Tests:** Storage & EXIF stripping unit/integration tests. | **Status:** `TODO`
+- **TASK-05.2:** Implement `/patients/me` (personal + health + inherited cardiology info + live summary counts) and `/doctors` public directory/search + `/doctors/me` & `/doctors/me/availability`.
+  - **Deps:** TASK-04.1, TASK-05.1 | **Files:** `apps/api/src/modules/patients/*`, `apps/api/src/modules/doctors/*`
+  - **Acceptance:** Directory returns only verified + active `Naillix Pro` doctors with calculated slots in `Africa/Cairo`. | **Tests:** Patient/Doctor profile & slot generation tests. | **Status:** `TODO`
+
+### Phase 06 — Doctor Verification
+- **TASK-06.1:** Implement `POST /doctors/me/documents` (`medical_license`, `national_id`, `specialty_certificate`, max 10 MB PDF/JPG) and verification status retrieval.
+  - **Deps:** TASK-05.1, TASK-05.2 | **Files:** `apps/api/src/modules/verification/*`
+  - **Acceptance:** Invalid MIME types/magic bytes rejected (`400`); docs stored privately. | **Tests:** Document upload E2E tests. | **Status:** `TODO`
+
+### Phase 07 — AI Scanning
+- **TASK-07.1:** Implement Python FastAPI Quality Gate + Inference endpoint (`[PENDING PEND-07]` final model weights) returning status, confidence, findings, recommendations, and medical disclaimer.
+  - **Deps:** TASK-01.2 | **Files:** `apps/ai-service/app/quality_gate.py`, `apps/ai-service/app/inference.py`, `apps/ai-service/app/schemas.py`
+  - **Acceptance:** Blurry synthetic image fails quality gate cleanly; valid image returns structured JSON. | **Tests:** FastAPI pytest suite. | **Status:** `TODO`
+- **TASK-07.2:** Implement NestJS `/scans` endpoints (multi-photo `[PENDING PEND-03]`, symptoms, genetic flag, history filters, entitlement check `[PENDING PEND-01]`, PDF export) and `/doctors/me/scans/*` (pending queue, clinical review, 5-reason photo retake request).
+  - **Deps:** TASK-05.1, TASK-07.1 | **Files:** `apps/api/src/modules/scans/*`, `apps/api/src/modules/scan-reviews/*`
+  - **Acceptance:** Scans saved, filtered, reviewed, and PDF downloaded cleanly. | **Tests:** Scan lifecycle E2E tests. | **Status:** `TODO`
+
+### Phase 08 — Appointments
+- **TASK-08.1:** Implement `/consultations` booking (`video`, `chat`, `clinic`) with atomic slot hold, 15-min BullMQ hold-expiry job, zero-fee `/reschedule` (`409 Conflict` on collision), and `/cancel` (2h policy `[PENDING PEND-06]`).
+  - **Deps:** TASK-05.2, TASK-02.2 | **Files:** `apps/api/src/modules/appointments/*`
+  - **Acceptance:** Concurrent booking/reschedule race condition yields exactly 1 success + 1 `409`. | **Tests:** Concurrency integration tests. | **Status:** `TODO`
+
+### Phase 09 — Consultations
+- **TASK-09.1:** Implement doctor `/accept`, `/decline`, `/notes` (impression + follow-up + notes), patient `/rating` (updates `rating_avg`), and `/video-token` (`[PENDING PEND-04]` LiveKit/Agora).
+  - **Deps:** TASK-08.1 | **Files:** `apps/api/src/modules/consultations/*`
+  - **Acceptance:** Video token rejected > 5 min before `scheduled_at`; rating recalculates doctor average atomically. | **Tests:** Consultation state machine E2E tests. | **Status:** `TODO`
+
+### Phase 10 — Chat & WebSockets
+- **TASK-10.1:** Implement REST `/conversations*` + Socket.IO gateway with Redis adapter, JWT handshake, room membership guard, image attachments, read receipts, and presence.
+  - **Deps:** TASK-04.1, TASK-05.1 | **Files:** `apps/api/src/modules/chat/*`
+  - **Acceptance:** Non-participants cannot join room; messages persist and broadcast in real time. | **Tests:** WebSocket E2E tests. | **Status:** `TODO`
+
+### Phase 11 — Payments (Paymob)
+- **TASK-11.1:** Implement Paymob Checkout (`bank_card`, `mobile_wallet`, `aman`/`masary`/`valu`), HMAC-SHA512 webhook verification, idempotency (`provider_txn_id`), `GET /payments/:ref`, and `billing/invoices`.
+  - **Deps:** TASK-08.1 | **Files:** `apps/api/src/modules/payments/*`, `apps/api/src/modules/billing/*`
+  - **Acceptance:** Tampered HMAC returns `401/403`; duplicate webhook does not double-credit. | **Tests:** HMAC & idempotency integration tests. | **Status:** `TODO`
+
+### Phase 12 — Subscriptions
+- **TASK-12.1:** Implement `/plans`, `/subscriptions/me`, `/subscriptions/cancel` (retains access until `current_period_end`), `PUT /subscriptions/me/payment-method`, and daily expiry BullMQ job.
+  - **Deps:** TASK-11.1 | **Files:** `apps/api/src/modules/subscriptions/*`
+  - **Acceptance:** Canceled subscription remains active until `current_period_end`, then expires cleanly. | **Tests:** Subscription lifecycle tests. | **Status:** `TODO`
+
+### Phase 13 — Doctor Settlements
+- **TASK-13.1:** Implement `/doctors/me/earnings`, `/doctors/me/payments`, and weekly Tuesday settlement batch + Wednesday retry job (`[PENDING PEND-05]` bank payout rail).
+  - **Deps:** TASK-09.1, TASK-11.1 | **Files:** `apps/api/src/modules/settlements/*`
+  - **Acceptance:** Completed paid consultations aggregate accurately with zero double-counting. | **Tests:** Settlement aggregation unit & integration tests. | **Status:** `TODO`
+
+### Phase 14 — Notifications
+- **TASK-14.1:** Implement `/notifications`, `/notifications/preferences` (enforcing security/payment notices ON), FCM push worker, transactional email worker, and 15-min appointment reminder job.
+  - **Deps:** TASK-04.1 | **Files:** `apps/api/src/modules/notifications/*`
+  - **Acceptance:** Disabled optional channels are skipped; security/payment alerts always dispatch. | **Tests:** Notification preference & worker tests. | **Status:** `TODO`
+
+### Phase 15 — Admin APIs
+- **TASK-15.1:** Implement `/admin/dashboard`, `/admin/payments*`, `POST /admin/payments/:id/refund`, `/admin/settlements*`, `/admin/doctors*` (invite, verify approve/request_changes/reject, suspend), `/admin/patients/:id`, and `PATCH /admin/accounts/:id` with `AuditLogInterceptor`.
+  - **Deps:** TASK-06.1, TASK-11.1, TASK-13.1 | **Files:** `apps/api/src/modules/admin/*`, `apps/api/src/common/interceptors/audit-log.interceptor.ts`
+  - **Acceptance:** Every admin mutation creates an `audit_logs` record; CSV export & Paymob refund execute cleanly. | **Tests:** Admin RBAC + refund/verification E2E tests. | **Status:** `TODO`
+
+### Phase 16 — Security Hardening
+- **TASK-16.1:** Add Redis rate limiting on auth/scan/checkout routes, Helmet headers, strict CORS, magic-byte file verification, and `audit_logs` coverage check.
+  - **Deps:** Phases 03–15 | **Files:** `apps/api/src/common/guards/rate-limit.guard.ts`, `apps/api/src/main.ts`
+  - **Acceptance:** Brute-force auth attempts throttled (`429`); zero PII in logs. | **Tests:** Security & rate-limit E2E tests. | **Status:** `TODO`
+
+### Phase 17 — Testing
+- **TASK-17.1:** Complete full-journey E2E suite across Patient, Doctor, and Admin roles using synthetic fixtures; verify >= 80% unit coverage.
+  - **Deps:** Phase 16 | **Files:** `apps/api/test/*.e2e-spec.ts`
+  - **Acceptance:** All unit, integration, E2E, and pytest suites pass in CI. | **Tests:** Full CI test run. | **Status:** `TODO`
+
+### Phase 18 — Deployment
+- **TASK-18.1:** Configure multi-stage `Dockerfile`s, `docker-compose.prod.yml`, GitHub Actions (`ci.yml`, `cd.yml`), `/health/ready`, and production env checklist.
+  - **Deps:** Phase 17 | **Files:** `.github/workflows/*`, `apps/api/Dockerfile`, `docker-compose.prod.yml`
+  - **Acceptance:** CI/CD builds images, deploys migrations, and passes `/health/ready`. | **Tests:** Staging smoke test. | **Status:** `TODO`

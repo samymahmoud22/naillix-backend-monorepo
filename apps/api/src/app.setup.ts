@@ -1,0 +1,48 @@
+import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Logger } from 'nestjs-pino';
+import type { EnvConfig } from './common/config/env.validation';
+import { GlobalHttpExceptionFilter } from './common/filters/global-http-exception.filter';
+import { setupSwagger } from './common/swagger/swagger.setup';
+
+export function configureApp(app: INestApplication): void {
+  const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
+
+  app.useLogger(app.get(Logger));
+
+  const corsOrigins = configService
+    .get('API_CORS_ORIGINS', { infer: true })
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: true,
+  });
+
+  app.setGlobalPrefix('api');
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+  });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: false,
+      },
+    }),
+  );
+
+  app.useGlobalFilters(new GlobalHttpExceptionFilter());
+
+  if (configService.get('SWAGGER_ENABLED', { infer: true })) {
+    setupSwagger(app);
+  }
+
+  app.enableShutdownHooks();
+}

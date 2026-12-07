@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+build/
+*.tsbuildinfo
+
+# Test & coverage artifacts
+coverage/
+**/coverage/
+.nyc_output/
+
+# Environment variables & secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Figma source & extracted artifacts (excluded per architecture rules)
+figma-design.json
+figma-design-new.json
+figma-design*.json
+figma_extracted/
+
+# Python virtual environments & caches
+.venv/
+venv/
+**/.venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+
+# Docker local volumes
+.docker-data/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

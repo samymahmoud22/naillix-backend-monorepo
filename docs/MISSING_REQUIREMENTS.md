@@ -1,0 +1,45 @@
+# Missing Requirements, Conflicts & Open Decisions — Naillix
+
+This audit compares all 5 Figma pages (`page_01`–`page_05`) and distinguishes **Confirmed Design Behavior** from **Unresolved Conflicts** and **Missing Specifications**.
+
+---
+
+## 1. Conflicting Requirements Across Figma Pages (Must Resolve Before Coding)
+
+1. **AI Report Monetization Conflict (Subscription vs. Pay-Per-Report):**
+   - `page_01` (Sec 9, 17) & `page_04` (Sec 18, 20, 34, 35): Patient subscribes to **`Naillix Plus`** (199 EGP/mo or 1,790 EGP/yr) for unlimited AI scans & full reports.
+   - `page_03` (Sec 1, 5), `page_02` (Item 85) & `page_05` (Sec 5, 6): Patient gets a free scan preview and pays **149 EGP one-time** per scan to unlock the full AI report (`Unlock full report · 149 EGP`).
+   - *Decision Needed:* Is Naillix using subscription-only, pay-per-report-only, or hybrid (free preview, 149 EGP single unlock OR `Naillix Plus` unlimited)?
+
+2. **Max Photos per Nail Scan Conflict:**
+   - Mobile (`page_01` Sec 2, `page_04`, `page_05` Sec 46): **3 photos max** (`Photo 1 of 3` / `3 photos`), though one notification in `page_01` Sec 7 says `Casey Smith sent 5 photos`.
+   - Web (`page_02` Item 85): **`up to 10 photos, 10 MB each`** (and requires at least 3 photos from different angles).
+   - *Decision Needed:* Standardize max photos per scan (e.g., min 1–3, max 10 across platforms).
+
+3. **Doctor Verification Documents Mismatch:**
+   - Doctor mobile onboarding (`page_01` Sec 6) only shows **Medical license (PDF up to 10 MB)**.
+   - Admin Doctor Verification (`page_03` Sec 6 & `page_05` Sec 12) inspects **3 documents**: `Medical license.pdf`, `National ID.jpg`, and `Specialty certificate.pdf`, plus a **License number** (`page_05` Sec 25) and **License expiry date** (`page_01` Sec 7).
+   - *Decision Needed:* Update doctor onboarding API/UI to collect all 3 documents, license number, and expiry date.
+
+4. **Language Selector Options:**
+   - `_AR_DICT` and Language screen mention `English`, `Arabic`, and `French` (`French` / `الفرنسية`), while Figma only has English and Arabic screens. Confirm whether `fr` is needed in backend i18n templates.
+
+---
+
+## 2. Missing Technical / Business Specifications (Not Shown in Figma)
+
+1. **AI Model Contract & Hosting:**
+   - Exact ML model architecture, inference hosting (FastAPI GPU container vs. cloud endpoint), supported condition taxonomy (e.g., onychomycosis, leukonychia, etc.), and whether quality-check thresholds (blur/lighting/distance) run on-device or server-side.
+2. **Telehealth Video SDK:**
+   - Video screens show `Start call`, `Waiting room`, `Call opens 5 minutes before the start`, `Connected · 12:48`, and `Connection lost`, but no specific vendor (LiveKit, Agora, Twilio, Daily) is named.
+3. **Doctor Settlement Payout Rail:**
+   - Admin `Settlements` specifies *"paid weekly every Tuesday"* to *"each doctor's bank account · No fees deducted"* with automatic next-day retry, and shows `account •••• 4821`. However:
+     - There is no doctor screen to enter/edit their bank account / IBAN!
+     - The bank transfer / payout provider (Paymob Payouts API, Instapay/bank batch, or manual transfer marked as paid by Admin) is not specified.
+4. **Cancellation Refund Automation:**
+   - Booking screens promise *"Free cancellation up to 2 hours before your appointment"*, and Admin has manual `Refund payment`. Confirm whether patient cancellations > 2h prior trigger an **automatic** Paymob refund or require Admin approval, and what happens if canceled < 2h prior.
+5. **Doctor `Account Deletion` vs. Active Bookings/Settlements:**
+   - What happens if a patient or doctor deletes their account while having upcoming paid consultations or pending Tuesday payouts? (Recommended: block deletion until active consultations are completed/canceled, or auto-cancel & refund.)
+6. **Help & Support Chat:**
+   - `Help and support` has `Chat with us · Replies in minutes` and `Email us`. Confirm whether support chat is an external widget (e.g., Intercom/Crisp/Tawk.to) or an internal ticket endpoint.
+
