@@ -20,11 +20,15 @@ Base URL: `/api/v1`
 | `POST` | `/auth/change-password` | Authenticated | Change password (requires `currentPassword`), enforces `password_history`, revokes active sessions |
 | `POST` | `/auth/logout` | Authenticated | Revoke current session and blacklist current JWT `jti` |
 | `POST` | `/auth/logout-all` | Authenticated | Sign out from all devices (revokes all user refresh tokens & active access tokens) |
-| `GET` | `/auth/me` | Authenticated | Get current authenticated user safe profile & doctor verification status |
+| `GET` | `/auth/me` | Authenticated | Get current authenticated user safe profile, phone, avatar & doctor verification status *(reused by Phase 04)* |
 | `GET` | `/auth/sessions` | Authenticated | List active non-revoked sessions across devices for current user |
 | `DELETE` | `/auth/sessions/:sessionId` | Authenticated | Revoke a specific active session belonging to current user |
-| `DELETE` | `/users/me` | Authenticated | Permanent account deletion *(Phase 04 — requires `currentPassword`)* |
-| `PATCH` | `/users/me/preferences` | Authenticated | Update language (`en`, `ar`, `fr`) & UI preferences *(Phase 04)* |
+| `PATCH` | `/users/me` | Authenticated | Update personal info (`fullName`, `phone`, `locale`, `timezone`); rejects immutable fields (`email`, `role`, `status`) |
+| `PATCH` | `/users/me/avatar` | Authenticated | Update profile picture metadata (`storageKey`, `mimeType`, `fileSizeBytes`) via deferred storage port |
+| `PATCH` | `/users/me/preferences` | Authenticated | Update language (`en`, `ar`, `fr`) & IANA timezone preferences |
+| `GET` | `/users/me/notification-preferences` | Authenticated | Retrieve current user's role-scoped notification preferences (`securityAndPaymentAlerts` always `true`) |
+| `PUT` | `/users/me/notification-preferences` | Authenticated | Update role-permitted notification toggles (`patient`/`doctor`/`admin` field boundaries enforced) |
+| `DELETE` | `/users/me` | Authenticated | Permanent account deletion (requires `currentPassword`, blocks active bookings, anonymizes PII, revokes sessions) |
 
 ## 2. Patient Profile & Health Info
 | Method | Endpoint | Auth / Role | Description |

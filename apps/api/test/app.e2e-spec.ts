@@ -91,5 +91,8 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
     expect(body.paths?.['/api/v1/health/live']).toBeDefined();
     expect(body.paths?.['/api/v1/auth/register']).toBeDefined();
     expect(body.paths?.['/api/v1/auth/login']).toBeDefined();
+    expect(body.paths?.['/api/v1/users/me']).toBeDefined();
+    expect(body.paths?.['/api/v1/users/me/preferences']).toBeDefined();
+    expect(body.paths?.['/api/v1/users/me/notification-preferences']).toBeDefined();
   });
 });

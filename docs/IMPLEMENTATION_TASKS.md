@@ -33,12 +33,12 @@
   - **Acceptance:** Real Google & Apple issued ID tokens verified against live provider JWKS. | **Tests:** Live OAuth smoke check. | **Status:** `PENDING_CONFIGURATION`
 
 ### Phase 04 — Users & Permissions
-- **TASK-04.1:** Implement `JwtAuthGuard`, `@Roles()` guard, `@RequireVerifiedDoctor()`, `@RequireActiveSubscription()`, and `PATCH /users/me/preferences` (`en`/`ar`/`fr`).
-  - **Deps:** TASK-03.2 | **Files:** `apps/api/src/common/guards/*`, `apps/api/src/common/decorators/*`, `apps/api/src/modules/users/*`
-  - **Acceptance:** Cross-role unauthorized calls return `403 Forbidden`. | **Tests:** RBAC matrix E2E tests. | **Status:** `TODO`
-- **TASK-04.2:** Implement `DELETE /users/me` (requires `currentPassword`, revokes tokens, anonymizes PII while preserving `RESTRICT` ledger rows `[PENDING PEND-08]`).
-  - **Deps:** TASK-04.1 | **Files:** `apps/api/src/modules/users/account-deletion.service.ts`
-  - **Acceptance:** Deleted account cannot log in; financial/clinical FK integrity remains intact. | **Tests:** Account deletion integration test. | **Status:** `TODO`
+- **TASK-04.1:** Implement `ActiveSubscriptionGuard` (`@RequireActiveSubscription()`), `AuthorizationPolicyService` (RBAC capability matrix + anti-IDOR/BOLA `assertSelf`/`assertSelfOrAdmin`/`assertParticipant`), `IAvatarObjectStoragePort` interface, and `UsersModule` (`/users/me`, `/users/me/avatar`, `/users/me/preferences`, `/users/me/notification-preferences`).
+  - **Deps:** TASK-03.2 | **Files:** `apps/api/src/common/guards/*`, `apps/api/src/common/decorators/*`, `apps/api/src/common/policies/*`, `apps/api/src/common/storage/avatar-storage.port.ts`, `apps/api/src/modules/users/*`
+  - **Acceptance:** Cross-role & cross-user unauthorized calls return `403 Forbidden`; mass-assignment attempts return `400 Bad Request`. | **Tests:** RBAC unit + Users E2E tests on `naillix_test`. | **Status:** `DONE`
+- **TASK-04.2:** Implement `DELETE /users/me` (requires `currentPassword` or `"DELETE"` for passwordless OAuth, blocks active pending/scheduled consultations, revokes all sessions/tokens, soft-deletes & anonymizes PII while preserving `RESTRICT` clinical/financial ledger rows `[PENDING PEND-08]`).
+  - **Deps:** TASK-04.1 | **Files:** `apps/api/src/modules/users/users.service.ts`, `apps/api/test/users.e2e-spec.ts`
+  - **Acceptance:** Deleted account cannot log in or refresh; financial/clinical FK integrity remains intact. | **Tests:** Account deletion E2E integration tests. | **Status:** `DONE`
 
 ### Phase 05 — Patients & Doctors
 - **TASK-05.1:** Implement S3 private storage service + `sharp` EXIF/GPS stripper + pre-signed URL generator (5-min TTL).

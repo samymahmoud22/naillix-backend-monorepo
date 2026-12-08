@@ -1001,6 +1001,8 @@ export class AuthService {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
+      phone: user.phone,
+      avatarUrl: user.avatarUrl,
       role: user.role,
       status: user.status,
       emailVerified: Boolean(user.emailVerifiedAt),

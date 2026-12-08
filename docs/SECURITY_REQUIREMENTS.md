@@ -8,11 +8,14 @@
 - **Account Deletion (`DELETE /users/me`):** Requires re-authentication with `currentPassword` (or recent OAuth re-auth), revokes all sessions/tokens immediately, and anonymizes PII while preserving legally required financial/payment ledger integrity.
 
 ## 2. Role-Based Authorization (RBAC) & Resource Scoping
+- **Global Guard Pipeline (Deny-by-Default):** `AuthRateLimitGuard` -> `JwtAuthGuard` -> `RolesGuard` -> `VerifiedDoctorGuard` -> `ActiveSubscriptionGuard`.
+- **Resource Ownership & Anti-IDOR/BOLA (`AuthorizationPolicyService`):** `assertSelf`, `assertSelfOrAdmin`, and `assertParticipant` enforce strict ownership checks across user-scoped and doctor-patient shared resources.
+- **Mass Assignment & Immutable Field Protection:** Global `ValidationPipe` (`whitelist: true, forbidNonWhitelisted: true`) rejects attempts to inject `role`, `status`, `email`, `id`, or `passwordHash` into user update payloads (`400 Bad Request`).
 - **Patient:** Access only own `patient_profiles`, `nail_scans`, `consultations`, `invoices`, and `conversations`.
 - **Doctor:**
-  - Unverified or `Naillix Pro`-inactive doctors are blocked (`403 Forbidden`) from `/doctors/me/scans/pending`, accepting consultations, and patient messaging.
+  - Unverified or `Naillix Pro`-inactive doctors are blocked (`403 Forbidden`) from `/doctors/me/scans/pending`, accepting consultations, and patient messaging (`@RequireVerifiedDoctor()` + `@RequireActiveSubscription('naillix_pro')`).
   - Verified doctors may view a patient's health info & **full AI scan report** ONLY when a consultation is booked with them or the scan was explicitly sent to them for review.
-- **Admin:** Strict `role === 'admin'` guard on all `/admin/*` endpoints; all admin mutations (doctor approve/reject/suspend, refunds, role edits) recorded in `audit_logs`.
+- **Admin:** Strict `@Roles('admin')` guard on all `/admin/*` endpoints; all admin mutations (doctor approve/reject/suspend, refunds, role edits) recorded in `audit_logs`.
 
 ## 3. Medical Data & File Upload Security
 - **Encryption:** TLS 1.2+ in transit; AES-256 server-side encryption (SSE-S3 / KMS) at rest for nail scan photos, doctor licenses, National IDs, and specialty certificates.

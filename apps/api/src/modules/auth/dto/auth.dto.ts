@@ -296,6 +296,12 @@ export class AuthUserResponseDto {
   @ApiProperty({ example: 'Synthetic Patient' })
   fullName!: string;
 
+  @ApiPropertyOptional({ nullable: true, example: '+201000000099' })
+  phone!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'avatars/user-uuid/photo.jpg' })
+  avatarUrl!: string | null;
+
   @ApiProperty({ enum: UserRole, example: UserRole.patient })
   role!: UserRole;
 

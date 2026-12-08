@@ -137,6 +137,7 @@ cd apps/ai-service
 - [DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) & [DATABASE_ERD.md](./docs/DATABASE_ERD.md) — PostgreSQL 16 relational schema, ERD & partial indexes
 - [API_ENDPOINTS.md](./docs/API_ENDPOINTS.md) — `/api/v1` REST endpoint specification
 - [AUTHENTICATION_FLOW.md](./docs/AUTHENTICATION_FLOW.md) & [AUTHENTICATION_SECURITY.md](./docs/AUTHENTICATION_SECURITY.md) — Phase 03 Auth, OTP, Refresh Rotation, OAuth & RBAC
+- [USERS_MODULE.md](./docs/USERS_MODULE.md) & [RBAC_PERMISSIONS_MATRIX.md](./docs/RBAC_PERMISSIONS_MATRIX.md) — Phase 04 Users, Preferences, Account Deletion & Permissions Matrix
 - [SECURITY_REQUIREMENTS.md](./docs/SECURITY_REQUIREMENTS.md) — RBAC, token rotation, EXIF stripping, Paymob HMAC
 - [ARCHITECTURE_DECISIONS.md](./docs/ARCHITECTURE_DECISIONS.md) — ADRs & `[PENDING]` business decisions
 - [IMPLEMENTATION_TASKS.md](./docs/IMPLEMENTATION_TASKS.md) — 18-phase implementation backlog

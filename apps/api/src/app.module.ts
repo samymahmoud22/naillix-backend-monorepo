@@ -2,16 +2,19 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { validateEnv } from './common/config/env.validation';
+import { ActiveSubscriptionGuard } from './common/guards/active-subscription.guard';
 import { AuthRateLimitGuard } from './common/guards/auth-rate-limit.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { VerifiedDoctorGuard } from './common/guards/verified-doctor.guard';
 import { AppLoggerModule } from './common/logger/logger.module';
 import { MailModule } from './common/mail/mail.module';
+import { AuthorizationPolicyModule } from './common/policies/authorization-policy.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -25,7 +28,9 @@ import { HealthModule } from './modules/health/health.module';
     PrismaModule,
     RedisModule,
     MailModule,
+    AuthorizationPolicyModule,
     AuthModule,
+    UsersModule,
     HealthModule,
   ],
   providers: [
@@ -44,6 +49,10 @@ import { HealthModule } from './modules/health/health.module';
     {
       provide: APP_GUARD,
       useClass: VerifiedDoctorGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ActiveSubscriptionGuard,
     },
   ],
 })
