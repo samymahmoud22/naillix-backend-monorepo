@@ -151,6 +151,7 @@ describe('Phase 03 — Authentication, Sessions, OTP, OAuth & RBAC (e2e)', () =>
     httpServer = app.getHttpServer() as Server;
     prisma = app.get(PrismaService);
     redis = app.get(RedisService);
+    await redis.clearTestRateLimitKeys();
     jwtService = app.get(JwtService);
     configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
   });
@@ -168,6 +169,7 @@ describe('Phase 03 — Authentication, Sessions, OTP, OAuth & RBAC (e2e)', () =>
       await devDbPrisma.$disconnect();
     }
 
+    await redis.clearTestRateLimitKeys();
     await app.close();
   });
 

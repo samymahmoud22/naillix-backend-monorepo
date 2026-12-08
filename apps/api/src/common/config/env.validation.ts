@@ -79,6 +79,18 @@ export const envSchema = z
     S3_ACCESS_KEY_ID: optionalNonEmptyString,
     S3_SECRET_ACCESS_KEY: optionalNonEmptyString,
     S3_PRESIGNED_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(300),
+    VERIFICATION_DOC_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1024)
+      .max(25 * 1024 * 1024)
+      .default(10 * 1024 * 1024),
+    AVATAR_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1024)
+      .max(25 * 1024 * 1024)
+      .default(10 * 1024 * 1024),
 
     // AI Inference Service
     AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),

@@ -35,6 +35,7 @@ return { current, ttl }
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private readonly client: Redis | null;
+  private readonly isIsolatedTestRedis: boolean;
   private readonly fallbackStore = new Map<string, MemoryEntry>();
 
   constructor(configService: ConfigService<EnvConfig, true>) {
@@ -42,7 +43,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const isTestRuntime = nodeEnv === 'test' || Boolean(process.env.JEST_WORKER_ID);
     const testRedisUrl = configService.get('TEST_REDIS_URL', { infer: true });
     const primaryRedisUrl = configService.get('REDIS_URL', { infer: true });
-    const resolvedUrl = isTestRuntime && testRedisUrl ? testRedisUrl : primaryRedisUrl;
+    this.isIsolatedTestRedis = isTestRuntime && Boolean(testRedisUrl);
+    const resolvedUrl = this.isIsolatedTestRedis && testRedisUrl ? testRedisUrl : primaryRedisUrl;
 
     if (resolvedUrl) {
       this.client = new Redis(resolvedUrl, {
@@ -187,6 +189,43 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     for (const k of keys) {
       this.fallbackStore.delete(k);
     }
+  }
+
+  /**
+   * Targeted test-only cleanup for rate-limit keys inside TEST_REDIS_URL so consecutive
+   * E2E runs remain repeatable without flushing development or production Redis.
+   */
+  async clearTestRateLimitKeys(prefix = 'auth:ratelimit:'): Promise<number> {
+    if (!this.isIsolatedTestRedis) {
+      throw new Error('clearTestRateLimitKeys may only run against isolated TEST_REDIS_URL');
+    }
+
+    let deleted = 0;
+    if (this.client) {
+      let cursor = '0';
+      do {
+        const [nextCursor, keys] = await this.client.scan(
+          cursor,
+          'MATCH',
+          `${prefix}*`,
+          'COUNT',
+          200,
+        );
+        cursor = nextCursor;
+        if (keys.length > 0) {
+          deleted += await this.client.del(...keys);
+        }
+      } while (cursor !== '0');
+      return deleted;
+    }
+
+    for (const k of [...this.fallbackStore.keys()]) {
+      if (k.startsWith(prefix)) {
+        this.fallbackStore.delete(k);
+        deleted += 1;
+      }
+    }
+    return deleted;
   }
 
   private getValidMemoryEntry(key: string, nowMs: number): MemoryEntry | undefined {

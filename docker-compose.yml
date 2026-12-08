@@ -33,7 +33,8 @@ services:
       retries: 5
 
   minio:
-    image: cgr.dev/chainguard/minio:latest
+    # Pinned digest of cgr.dev/chainguard/minio:latest for deterministic local builds
+    image: cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c
     container_name: naillix-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"

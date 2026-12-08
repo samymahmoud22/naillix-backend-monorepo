@@ -315,9 +315,13 @@ model DoctorProfile {
   university         String?                  @db.VarChar(200)
   licenseNumber      String?                  @map("license_number") @db.VarChar(100)
   licenseExpiresAt   DateTime?                @map("license_expires_at") @db.Date
-  verificationStatus DoctorVerificationStatus @default(pending) @map("verification_status")
-  verificationNotes  String?                  @map("verification_notes") @db.Text
-  verifiedAt         DateTime?                @map("verified_at") @db.Timestamptz(6)
+  verificationStatus       DoctorVerificationStatus @default(pending) @map("verification_status")
+  verificationNotes        String?                  @map("verification_notes") @db.Text
+  verificationSubmittedAt  DateTime?                @map("verification_submitted_at") @db.Timestamptz(6)
+  verificationReviewedAt   DateTime?                @map("verification_reviewed_at") @db.Timestamptz(6)
+  verificationReviewedById String?                  @map("verification_reviewed_by_id") @db.Uuid
+  verificationVersion      Int                      @default(1) @map("verification_version")
+  verifiedAt               DateTime?                @map("verified_at") @db.Timestamptz(6)
   clinicName         String?                  @map("clinic_name") @db.VarChar(200)
   clinicCity         String?                  @map("clinic_city") @db.VarChar(100)
   clinicAddress      String?                  @map("clinic_address") @db.Text
@@ -338,6 +342,7 @@ model DoctorProfile {
   settlements      Settlement[]
 
   @@index([verificationStatus, specialty])
+  @@index([verificationStatus, verificationSubmittedAt])
   @@index([ratingAvg(sort: Desc)])
   @@index([videoFeeEgp])
   @@map("doctor_profiles")
@@ -348,13 +353,16 @@ model DoctorDocument {
   doctorId      String                     @map("doctor_id") @db.Uuid
   docType       DoctorDocumentType         @map("doc_type")
   fileUrl       String                     @map("file_url") @db.Text
+  mimeType      String?                    @map("mime_type") @db.VarChar(80)
   fileSizeBytes Int                        @map("file_size_bytes")
   status        DocumentVerificationStatus @default(pending)
+  reviewNotes   String?                    @map("review_notes") @db.Text
+  reviewedAt    DateTime?                  @map("reviewed_at") @db.Timestamptz(6)
   uploadedAt    DateTime                   @default(now()) @map("uploaded_at") @db.Timestamptz(6)
 
   doctor DoctorProfile @relation(fields: [doctorId], references: [userId], onDelete: Cascade)
 
-  @@index([doctorId, docType])
+  @@unique([doctorId, docType])
   @@map("doctor_documents")
 }
 

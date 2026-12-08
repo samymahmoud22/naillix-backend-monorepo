@@ -102,5 +102,18 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
     expect(body.paths?.['/api/v1/doctors/me/availability']).toBeDefined();
     expect(body.paths?.['/api/v1/doctors']).toBeDefined();
     expect(body.paths?.['/api/v1/doctors/{id}']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/verification']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/verification/submit']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/verification/resubmit']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/verification/history']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/documents']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/documents/{docType}/download']).toBeDefined();
+    expect(body.paths?.['/api/v1/admin/doctors']).toBeDefined();
+    expect(body.paths?.['/api/v1/admin/doctors/{id}']).toBeDefined();
+    expect(body.paths?.['/api/v1/admin/doctors/{id}/verify']).toBeDefined();
+    expect(body.paths?.['/api/v1/admin/doctors/{id}/verification-history']).toBeDefined();
+    expect(
+      body.paths?.['/api/v1/admin/doctors/{id}/documents/{documentId}/download'],
+    ).toBeDefined();
   });
 });

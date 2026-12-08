@@ -18,6 +18,7 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
 import { HealthModule } from './modules/health/health.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { UsersModule } from './modules/users/users.module';
+import { DoctorVerificationModule } from './modules/verification/verification.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { UsersModule } from './modules/users/users.module';
     AuthModule,
     UsersModule,
     PatientsModule,
+    DoctorVerificationModule,
     DoctorsModule,
     HealthModule,
   ],

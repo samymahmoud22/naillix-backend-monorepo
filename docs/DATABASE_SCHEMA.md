@@ -96,6 +96,10 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | `license_expires_at` | `DATE` | `NULL` | e.g., `2028` |
 | `verification_status` | `VARCHAR(30)` | `DEFAULT 'pending'` | `pending`, `verified`, `changes_requested`, `rejected`, `suspended` |
 | `verification_notes` | `TEXT` | `NULL` | Admin rejection/change notes |
+| `verification_submitted_at` | `TIMESTAMPTZ` | `NULL` | Timestamp of initial submission or resubmission *(Phase 06)* |
+| `verification_reviewed_at` | `TIMESTAMPTZ` | `NULL` | Timestamp of latest admin review *(Phase 06)* |
+| `verification_reviewed_by_id` | `UUID` | `NULL` | Reviewing admin user ID *(Phase 06)* |
+| `verification_version` | `INTEGER` | `NOT NULL DEFAULT 1` | Optimistic concurrency version preventing conflicting admin reviews *(Phase 06)* |
 | `verified_at` | `TIMESTAMPTZ` | `NULL` | |
 | `clinic_name` | `VARCHAR(200)` | `NULL` | |
 | `clinic_city` | `VARCHAR(100)` | `NULL` | e.g., `Cairo` |
@@ -113,11 +117,14 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | Column | Type | Constraints | Notes |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PK` | |
-| `doctor_id` | `UUID` | `FK -> doctor_profiles.user_id ON DELETE CASCADE` | |
+| `doctor_id` | `UUID` | `FK -> doctor_profiles.user_id ON DELETE CASCADE` | Unique `(doctor_id, doc_type)` constraint *(Phase 06)* |
 | `doc_type` | `VARCHAR(30)` | `NOT NULL` | `medical_license`, `national_id`, `specialty_certificate` |
 | `file_url` | `TEXT` | `NOT NULL` | Private encrypted S3 key |
+| `mime_type` | `VARCHAR(80)` | `NULL` | Magic-byte verified MIME (`application/pdf`, `image/jpeg`, `image/png`) *(Phase 06)* |
 | `file_size_bytes` | `INTEGER` | `NOT NULL` | Max 10 MB |
 | `status` | `VARCHAR(20)` | `DEFAULT 'pending'` | `pending`, `approved`, `rejected` |
+| `review_notes` | `TEXT` | `NULL` | Per-document review feedback *(Phase 06)* |
+| `reviewed_at` | `TIMESTAMPTZ` | `NULL` | Timestamp when document was approved/rejected *(Phase 06)* |
 | `uploaded_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | |
 
 ### `doctor_availability`

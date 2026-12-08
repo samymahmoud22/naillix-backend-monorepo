@@ -67,11 +67,21 @@ erDiagram
         uuid user_id PK,FK
         varchar specialty
         DoctorVerificationStatus verification_status
+        timestamptz verification_submitted_at
+        int verification_version
         decimal video_fee_egp
         decimal chat_fee_egp
         decimal clinic_fee_egp
         smallint session_duration_min
         decimal rating_avg
+    }
+    doctor_documents {
+        uuid id PK
+        uuid doctor_id FK
+        DoctorDocumentType doc_type UK
+        varchar mime_type
+        int file_size_bytes
+        DocumentVerificationStatus status
     }
     nail_scans {
         uuid id PK

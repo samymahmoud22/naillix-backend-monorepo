@@ -186,4 +186,61 @@ describe('StorageService (unit)', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
+
+  it('validates PDF magic bytes/structure, rejects unsafe/malformed PDFs, and reports scanner_not_configured honestly', async () => {
+    type PutDocCmd = {
+      input: { Body: Buffer; ACL: string; ContentDisposition?: string; ContentType?: string };
+    };
+    const sendMock = jest.fn<Promise<unknown>, [PutDocCmd]>().mockResolvedValue({});
+    (
+      service as unknown as { s3Client: { send: typeof sendMock }; bucketEnsured: boolean }
+    ).s3Client = {
+      send: sendMock,
+    };
+    (service as unknown as { bucketEnsured: boolean }).bucketEnsured = true;
+
+    const validPdf = Buffer.from(
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n',
+      'latin1',
+    );
+    const activeJsPdf = Buffer.from(
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /OpenAction 2 0 R /JS (app.alert(1)) >>\nendobj\n%%EOF\n',
+      'latin1',
+    );
+    const truncatedPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>', 'latin1');
+
+    expect(service.detectDocumentMagicBytes(validPdf)).toBe('application/pdf');
+    expect(() => service.validatePdfStructure(validPdf)).not.toThrow();
+    expect(() => service.validatePdfStructure(activeJsPdf)).toThrow(BadRequestException);
+    expect(() => service.validatePdfStructure(truncatedPdf)).toThrow(BadRequestException);
+
+    const userId = '11111111-1111-4111-8111-111111111111';
+    const docResult = await service.uploadPrivateDocument({
+      userId,
+      folder: 'verification-docs',
+      buffer: validPdf,
+      claimedMimeType: 'application/pdf',
+    });
+
+    expect(docResult.mimeType).toBe('application/pdf');
+    expect(docResult.storageKey.startsWith(`verification-docs/${userId}/`)).toBe(true);
+    expect(docResult.malwareScan).toEqual({
+      scanned: false,
+      status: 'scanner_not_configured',
+    });
+
+    const putArg = sendMock.mock.calls[0][0];
+    expect(putArg.input.ACL).toBe('private');
+    expect(putArg.input.ContentDisposition).toBe('attachment');
+    expect(putArg.input.ContentType).toBe('application/pdf');
+
+    await expect(
+      service.uploadPrivateDocument({
+        userId,
+        folder: 'verification-docs',
+        buffer: activeJsPdf,
+        claimedMimeType: 'application/pdf',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

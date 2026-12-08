@@ -56,7 +56,13 @@ Base URL: `/api/v1`
 | `POST` | `/doctors/me/avatar` | Doctor | Multipart upload (`file`, max 10 MB JPEG/PNG/WebP) to private MinIO/S3 storage with EXIF removal & old-avatar cleanup |
 | `GET` | `/doctors/me/availability` | Doctor | Retrieve doctor timezone (`Africa/Cairo` default) and weekly recurring availability slots |
 | `PUT` | `/doctors/me/availability` | Doctor | Atomically replace weekly recurring hours (`dayOfWeek`, `startTime`, `endTime`, `isAvailable`) & optional IANA `timezone` (rejects invalid ranges, duplicates, overlaps) |
-| `POST` | `/doctors/me/documents` | Doctor | Upload verification docs (`medical_license`, `national_id`, `specialty_certificate`) *(Phase 06)* |
+| `POST` | `/doctors/me/documents` | Doctor | Upload or safely replace verification doc (`medical_license`, `national_id`, `specialty_certificate`, max 10 MB PDF/JPEG/PNG; magic-byte & PDF structure validated) *(Phase 06)* |
+| `GET` | `/doctors/me/documents` | Doctor | List metadata of doctor's uploaded verification documents *(Phase 06)* |
+| `GET` | `/doctors/me/documents/:docType/download` | Doctor | Generate short-lived presigned attachment download URL for doctor's own verification doc *(Phase 06)* |
+| `GET` | `/doctors/me/verification` | Doctor | Verification application status, missing profile/doc checklist, capabilities, documents, and history *(Phase 06)* |
+| `POST` | `/doctors/me/verification/submit` | Doctor | Submit complete verification application (`409` on duplicate submit, `400` if incomplete) *(Phase 06)* |
+| `POST` | `/doctors/me/verification/resubmit` | Doctor | Resubmit application after `changes_requested` / `rejected` once rejected docs are replaced *(Phase 06)* |
+| `GET` | `/doctors/me/verification/history` | Doctor | Retrieve chronological verification audit timeline *(Phase 06)* |
 | `GET` | `/doctors/me/scans/pending` | Doctor (Verified+Pro) | List patient scans queued for review |
 | `POST` | `/doctors/me/scans/:scanId/review` | Doctor (Verified+Pro) | Submit clinical review OR request new photo (`reasons[]`, `message`) |
 | `GET` | `/doctors/me/earnings` | Doctor (Verified+Pro) | Earnings overview (`period=week|month|year`), breakdown by type, next Tuesday payout |
@@ -111,11 +117,13 @@ Base URL: `/api/v1`
 | `POST` | `/admin/payments/:id/refund` | Admin | Trigger Paymob refund to original payment method |
 | `GET` | `/admin/settlements` | Admin | List weekly Tuesday doctor payout batches |
 | `GET` | `/admin/settlements/:id` | Admin | Settlement batch details & included consultations |
-| `GET` | `/admin/doctors` | Admin | List doctors (`status=verified|pending_review|suspended`, `q=`) |
-| `POST` | `/admin/doctors/invite` | Admin | Invite doctor by email (sends onboarding/password setup link) |
-| `GET` | `/admin/doctors/:id` | Admin | Doctor details & submitted verification documents |
-| `POST` | `/admin/doctors/:id/verify` | Admin | Decision: `approve`, `request_changes`, or `reject` (notifies doctor via email) |
-| `POST` | `/admin/doctors/:id/suspend` | Admin | Suspend / reactivate doctor account |
+| `GET` | `/admin/doctors` | Admin | List verification applications (`status=pending\|verified\|changes_requested\|rejected\|suspended`, `submittedOnly=true`, `q=`, `page=`, `limit=`) *(Phase 06)* |
+| `POST` | `/admin/doctors/invite` | Admin | Invite doctor by email (sends onboarding/password setup link) *(Phase 15)* |
+| `GET` | `/admin/doctors/:id` | Admin | Doctor verification details, submitted document metadata, checklist readiness & history *(Phase 06)* |
+| `GET` | `/admin/doctors/:id/verification-history` | Admin | Retrieve verification audit history timeline *(Phase 06)* |
+| `GET` | `/admin/doctors/:id/documents/:documentId/download` | Admin | Generate audited short-lived attachment presigned URL to inspect a doctor's submitted document *(Phase 06)* |
+| `POST` | `/admin/doctors/:id/verify` | Admin | Transaction-locked review decision: `approve`, `request_changes`, or `reject` (with `reason`, optional `rejectedDocTypes[]` & checklist; emails doctor via Mailpit) *(Phase 06)* |
+| `POST` | `/admin/doctors/:id/suspend` | Admin | Suspend / reactivate doctor account *(Phase 15)* |
 | `GET` | `/admin/patients/:id` | Admin | View patient profile, spend, scans, consultations, notes |
 | `PATCH` | `/admin/accounts/:id` | Admin | Update account role/status permissions |
 

@@ -66,7 +66,7 @@ npm run start:dev
 - **Base API Prefix:** `http://localhost:3000/api/v1`
 - **Liveness Probe:** `http://localhost:3000/api/v1/health/live`
 - **Readiness Probe (Postgres + Redis + Storage):** `http://localhost:3000/api/v1/health/ready?verbose=true`
-- **Swagger OpenAPI UI (30 paths):** `http://localhost:3000/api/docs`
+- **Swagger OpenAPI UI (41 paths):** `http://localhost:3000/api/docs`
 - **Mailpit Web UI (Local OTP Emails):** `http://localhost:8025`
 
 ### 4.3 Run FastAPI AI Service (`apps/ai-service`) Locally
@@ -139,6 +139,7 @@ cd apps/ai-service
 - [AUTHENTICATION_FLOW.md](./docs/AUTHENTICATION_FLOW.md) & [AUTHENTICATION_SECURITY.md](./docs/AUTHENTICATION_SECURITY.md) — Phase 03 Auth, OTP, Refresh Rotation, OAuth & RBAC
 - [USERS_MODULE.md](./docs/USERS_MODULE.md) & [RBAC_PERMISSIONS_MATRIX.md](./docs/RBAC_PERMISSIONS_MATRIX.md) — Phase 04 Users, Preferences, Account Deletion & Permissions Matrix
 - [PATIENTS_MODULE.md](./docs/PATIENTS_MODULE.md), [DOCTORS_MODULE.md](./docs/DOCTORS_MODULE.md) & [FILE_STORAGE.md](./docs/FILE_STORAGE.md) — Phase 05 Patients, Doctors Directory/Availability & Private MinIO/S3 Storage
+- [DOCTOR_VERIFICATION_MODULE.md](./docs/DOCTOR_VERIFICATION_MODULE.md), [DOCTOR_VERIFICATION_FLOW.md](./docs/DOCTOR_VERIFICATION_FLOW.md) & [VERIFICATION_DOCUMENT_SECURITY.md](./docs/VERIFICATION_DOCUMENT_SECURITY.md) — Phase 06 Doctor Verification, Document Security & Admin Review
 - [SECURITY_REQUIREMENTS.md](./docs/SECURITY_REQUIREMENTS.md) — RBAC, token rotation, EXIF stripping, Paymob HMAC
 - [ARCHITECTURE_DECISIONS.md](./docs/ARCHITECTURE_DECISIONS.md) — ADRs & `[PENDING]` business decisions
 - [IMPLEMENTATION_TASKS.md](./docs/IMPLEMENTATION_TASKS.md) — 18-phase implementation backlog

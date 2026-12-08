@@ -52,9 +52,9 @@
   - **Acceptance:** Directory returns only verified, active, email-verified `Naillix Pro`-subscribed doctors with zero private PII/license/IBAN leaks; overlapping availability rejected (`OVERLAPPING_AVAILABILITY`). | **Tests:** `doctors.service.spec.ts` unit tests + `patients-doctors.e2e-spec.ts` E2E suite. | **Status:** `DONE`
 
 ### Phase 06 — Doctor Verification
-- **TASK-06.1:** Implement `POST /doctors/me/documents` (`medical_license`, `national_id`, `specialty_certificate`, max 10 MB PDF/JPG) and verification status retrieval.
-  - **Deps:** TASK-05.1, TASK-05.2 | **Files:** `apps/api/src/modules/verification/*`
-  - **Acceptance:** Invalid MIME types/magic bytes rejected (`400`); docs stored privately. | **Tests:** Document upload E2E tests. | **Status:** `TODO`
+- **TASK-06.1:** Implement `DoctorVerificationModule` (`GET/POST /doctors/me/verification*`, `GET/POST /doctors/me/documents*`, `GET /admin/doctors`, `GET /admin/doctors/:id`, `POST /admin/doctors/:id/verify`, `GET /admin/doctors/:id/verification-history`, `GET /admin/doctors/:id/documents/:documentId/download`) covering `medical_license`, `national_id`, and `specialty_certificate` with PDF/image magic-byte & structure checks, attachment-disposition presigned URLs, `IMalwareScannerPort` boundary, optimistic concurrency locking (`verificationVersion`), audit logging, and Mailpit notification hooks.
+  - **Deps:** TASK-05.1, TASK-05.2 | **Files:** `apps/api/src/modules/verification/*`, `apps/api/src/common/storage/malware-scanner.port.ts`, `apps/api/test/verification.e2e-spec.ts`
+  - **Acceptance:** Invalid MIME types/magic bytes/active-JS PDFs rejected (`400`); docs stored privately; concurrent admin reviews yield 1 `200` + 1 `409`; verification revocation removes directory & guard access immediately; E2E suites repeatable back-to-back via `clearTestRateLimitKeys`. | **Tests:** `verification-state.policy.spec.ts`, `storage.service.spec.ts`, `storage.int-spec.ts`, `verification.e2e-spec.ts`. | **Status:** `DONE`
 
 ### Phase 07 — AI Scanning
 - **TASK-07.1:** Implement Python FastAPI Quality Gate + Inference endpoint (`[PENDING PEND-07]` final model weights) returning status, confidence, findings, recommendations, and medical disclaimer.

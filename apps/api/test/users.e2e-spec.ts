@@ -23,6 +23,7 @@ import { RequireVerifiedDoctor } from '../src/common/decorators/verified-doctor.
 import type { AuthenticatedUser } from '../src/common/interfaces/authenticated-user.interface';
 import { AuthorizationPolicyService } from '../src/common/policies/authorization-policy.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { RedisService } from '../src/common/redis/redis.service';
 import {
   APPLE_OAUTH_VERIFIER,
   GOOGLE_OAUTH_VERIFIER,
@@ -69,6 +70,7 @@ describe('Phase 04 — Users, RBAC Policies, Preferences & Account Deletion (e2e
   let app: INestApplication;
   let httpServer: Server;
   let prisma: PrismaService;
+  let redis: RedisService;
   let devDbPrisma: PrismaClient | null = null;
   let devDbUserCountBefore = 0;
 
@@ -197,6 +199,8 @@ describe('Phase 04 — Users, RBAC Policies, Preferences & Account Deletion (e2e
 
     httpServer = app.getHttpServer() as Server;
     prisma = app.get(PrismaService);
+    redis = app.get(RedisService);
+    await redis.clearTestRateLimitKeys();
   });
 
   afterAll(async () => {
@@ -228,6 +232,7 @@ describe('Phase 04 — Users, RBAC Policies, Preferences & Account Deletion (e2e
       await devDbPrisma.$disconnect();
     }
 
+    await redis.clearTestRateLimitKeys();
     await app.close();
   });
 

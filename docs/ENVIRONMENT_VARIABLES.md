@@ -64,6 +64,8 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 | `S3_ACCESS_KEY_ID` | Prod: Yes | — | Storage access key (`MINIO_ROOT_USER` in `docker-compose.yml`) |
 | `S3_SECRET_ACCESS_KEY` | Prod: Yes | — | Storage secret key (`MINIO_ROOT_PASSWORD` in `docker-compose.yml`) |
 | `S3_PRESIGNED_TTL_SEC` | No | `300` | Default short-lived presigned download URL TTL in seconds |
+| `VERIFICATION_DOC_MAX_BYTES` | No | `10485760` | Configurable max verification document upload size in bytes (10 MB default; `1024..26214400`) |
+| `AVATAR_MAX_BYTES` | No | `10485760` | Configurable max avatar image size in bytes (10 MB default; `1024..26214400`) |
 | `MINIO_API_PORT` | No | `9000` | Local Docker host port mapped to MinIO S3 API |
 | `MINIO_CONSOLE_PORT` | No | `9001` | Local Docker host port mapped to MinIO Web Console |
 

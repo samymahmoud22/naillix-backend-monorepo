@@ -181,4 +181,60 @@ describe('Phase 05 — Private S3/MinIO Storage Integration Suite', () => {
     await storageService.deleteObject(uploadTarget.storageKey);
     expect(await storageService.objectExists(uploadTarget.storageKey)).toBe(false);
   });
+
+  it('stores synthetic verification PDF privately with attachment headers, rejects malformed PDFs, and enforces ownership', async () => {
+    const doctorA = randomUUID();
+    const doctorB = randomUUID();
+    const syntheticPdf = Buffer.from(
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n',
+      'latin1',
+    );
+
+    const uploaded = await storageService.uploadPrivateDocument({
+      userId: doctorA,
+      folder: 'verification-docs',
+      buffer: syntheticPdf,
+      claimedMimeType: 'application/pdf',
+    });
+    uploadedKeysToCleanup.push(uploaded.storageKey);
+
+    expect(uploaded.mimeType).toBe('application/pdf');
+    expect(uploaded.malwareScan.status).toBe('scanner_not_configured');
+
+    // Anonymous direct GET must be denied (403)
+    const endpoint = process.env.S3_ENDPOINT ?? 'http://127.0.0.1:9000';
+    const bucket = process.env.TEST_S3_BUCKET ?? 'naillix-test-media';
+    const anonRes = await fetch(`${endpoint}/${bucket}/${uploaded.storageKey}`);
+    expect(anonRes.status).toBe(403);
+
+    // Cross-doctor presigned URL must fail (403)
+    await expect(
+      storageService.getPresignedDownloadUrl(uploaded.storageKey, doctorB, {
+        expectedFolder: 'verification-docs',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    // Authorized download includes attachment Content-Disposition & application/pdf
+    const signed = await storageService.getPresignedDownloadUrl(uploaded.storageKey, doctorA, {
+      expectedFolder: 'verification-docs',
+      forceAttachment: true,
+      responseContentType: 'application/pdf',
+      downloadFilename: 'medical_license.pdf',
+      ttlSec: 60,
+    });
+    const downloadRes = await fetch(signed.url);
+    expect(downloadRes.status).toBe(200);
+    expect(downloadRes.headers.get('content-type')).toContain('application/pdf');
+    expect(downloadRes.headers.get('content-disposition')).toContain('attachment');
+
+    // Malformed PDF rejected cleanly (400)
+    await expect(
+      storageService.uploadPrivateDocument({
+        userId: doctorA,
+        folder: 'verification-docs',
+        buffer: Buffer.from('%PDF-1.4\ncorrupted-no-eof', 'latin1'),
+        claimedMimeType: 'application/pdf',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

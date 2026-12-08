@@ -14,14 +14,21 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   OnModuleInit,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import sharp from 'sharp';
 import type { EnvConfig } from '../config/env.validation';
+import {
+  MALWARE_SCANNER_PORT,
+  type IMalwareScannerPort,
+  type MalwareScanResult,
+} from './malware-scanner.port';
 
 export type AllowedImageMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 export type AllowedPrivateMimeType = AllowedImageMimeType | 'application/pdf';
@@ -48,6 +55,22 @@ export interface UploadedPrivateObject {
   height: number;
 }
 
+export interface UploadPrivateDocumentParams {
+  userId: string;
+  folder: 'verification-docs';
+  buffer: Buffer;
+  claimedMimeType?: string;
+  allowedMimeTypes?: readonly AllowedPrivateMimeType[];
+  maxSizeBytes?: number;
+}
+
+export interface UploadedPrivateDocument {
+  storageKey: string;
+  mimeType: AllowedPrivateMimeType;
+  sizeBytes: number;
+  malwareScan: MalwareScanResult;
+}
+
 export interface PresignedUrlResult {
   url: string;
   expiresInSec: number;
@@ -63,9 +86,15 @@ export class StorageService implements OnModuleInit {
   private readonly bucketName: string | undefined;
   private readonly endpoint: string | undefined;
   private readonly defaultPresignedTtlSec: number;
+  private readonly defaultVerificationDocMaxBytes: number;
   private bucketEnsured = false;
 
-  constructor(configService: ConfigService<EnvConfig, true>) {
+  constructor(
+    configService: ConfigService<EnvConfig, true>,
+    @Optional()
+    @Inject(MALWARE_SCANNER_PORT)
+    private readonly malwareScanner?: IMalwareScannerPort,
+  ) {
     const nodeEnv = configService.get('NODE_ENV', { infer: true });
     const isTestRuntime = nodeEnv === 'test' || Boolean(process.env.JEST_WORKER_ID);
 
@@ -79,6 +108,8 @@ export class StorageService implements OnModuleInit {
     const secretAccessKey = configService.get('S3_SECRET_ACCESS_KEY', { infer: true });
     const forcePathStyle = configService.get('S3_FORCE_PATH_STYLE', { infer: true });
     this.defaultPresignedTtlSec = configService.get('S3_PRESIGNED_TTL_SEC', { infer: true });
+    this.defaultVerificationDocMaxBytes =
+      configService.get('VERIFICATION_DOC_MAX_BYTES', { infer: true }) ?? DEFAULT_MAX_FILE_BYTES;
 
     if (this.endpoint && this.bucketName && accessKeyId && secretAccessKey) {
       this.s3Client = new S3Client({
@@ -240,6 +271,148 @@ export class StorageService implements OnModuleInit {
   }
 
   /**
+   * Inspects magic bytes for verification documents (JPEG, PNG, PDF).
+   */
+  detectDocumentMagicBytes(
+    buffer: Buffer,
+    allowedMimeTypes: readonly AllowedPrivateMimeType[] = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+    ],
+  ): AllowedPrivateMimeType | null {
+    // PDF signature: "%PDF-1." or "%PDF-2."
+    if (buffer.length >= 16) {
+      const header = buffer.subarray(0, 8).toString('ascii');
+      if (
+        (header.startsWith('%PDF-1.') || header.startsWith('%PDF-2.')) &&
+        allowedMimeTypes.includes('application/pdf')
+      ) {
+        return 'application/pdf';
+      }
+    }
+
+    const imageMime = this.detectImageMagicBytes(buffer);
+    if (imageMime && allowedMimeTypes.includes(imageMime)) {
+      return imageMime;
+    }
+
+    return null;
+  }
+
+  /**
+   * Treats PDFs as untrusted content: checks structural markers (header, obj/endobj, %%EOF)
+   * and rejects active scripting or auto-launch payloads.
+   */
+  validatePdfStructure(buffer: Buffer): void {
+    if (buffer.length < 32) {
+      throw new BadRequestException('PDF file is truncated or empty');
+    }
+
+    const header = buffer.subarray(0, 8).toString('ascii');
+    if (!/^%PDF-(1\.[0-7]|2\.0)/.test(header)) {
+      throw new BadRequestException('Invalid PDF header version');
+    }
+
+    const tail = buffer.subarray(Math.max(0, buffer.length - 2048)).toString('latin1');
+    if (!tail.includes('%%EOF')) {
+      throw new BadRequestException('Malformed PDF: missing EOF marker');
+    }
+
+    const bodyText = buffer.toString('latin1');
+    if (!/\bobj\b/.test(bodyText) || !/\bendobj\b/.test(bodyText)) {
+      throw new BadRequestException('Malformed PDF: missing valid object definitions');
+    }
+
+    if (/\/JavaScript\b|\/JS\b|\/Launch\b|\/OpenAction\b|\/AA\b|\/EmbeddedFile\b/.test(bodyText)) {
+      throw new BadRequestException('PDF contains disallowed active or embedded content');
+    }
+  }
+
+  /**
+   * Validates, sanitizes (EXIF strip for images / structure check for PDFs), and uploads
+   * verification documents privately with attachment-only disposition metadata.
+   */
+  async uploadPrivateDocument(
+    params: UploadPrivateDocumentParams,
+  ): Promise<UploadedPrivateDocument> {
+    const maxSizeBytes = params.maxSizeBytes ?? this.defaultVerificationDocMaxBytes;
+    if (!params.buffer || params.buffer.length === 0) {
+      throw new BadRequestException('Uploaded document file is empty');
+    }
+    if (params.buffer.length > maxSizeBytes) {
+      throw new BadRequestException(
+        `Uploaded document exceeds maximum allowed size of ${Math.round(maxSizeBytes / (1024 * 1024))} MB`,
+      );
+    }
+
+    const allowed = params.allowedMimeTypes ?? ['application/pdf', 'image/jpeg', 'image/png'];
+    const detectedMime = this.detectDocumentMagicBytes(params.buffer, allowed);
+    if (!detectedMime) {
+      throw new BadRequestException(
+        `Invalid or unsupported document content. Permitted formats: ${allowed.join(', ')}.`,
+      );
+    }
+
+    if (
+      params.claimedMimeType &&
+      params.claimedMimeType !== 'application/octet-stream' &&
+      params.claimedMimeType.toLowerCase() !== detectedMime
+    ) {
+      throw new BadRequestException('Uploaded document content does not match declared MIME type');
+    }
+
+    const malwareScan: MalwareScanResult = this.malwareScanner
+      ? await this.malwareScanner.scanBuffer(params.buffer, detectedMime)
+      : { scanned: false, status: 'scanner_not_configured' };
+
+    if (malwareScan.status === 'infected') {
+      throw new BadRequestException('Uploaded document was rejected by security screening');
+    }
+
+    let finalBuffer: Buffer;
+    let ext: string;
+
+    if (detectedMime === 'application/pdf') {
+      this.validatePdfStructure(params.buffer);
+      finalBuffer = params.buffer;
+      ext = 'pdf';
+    } else {
+      const sanitized = await this.sanitizeAndStripMetadata(params.buffer, detectedMime);
+      finalBuffer = sanitized.buffer;
+      ext = detectedMime === 'image/jpeg' ? 'jpg' : detectedMime === 'image/png' ? 'png' : 'webp';
+    }
+
+    const storageKey = `${params.folder}/${params.userId}/${randomUUID()}.${ext}`;
+    const client = this.requireClient();
+    const bucket = this.requireBucket();
+    await this.ensurePrivateBucket();
+
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: storageKey,
+        Body: finalBuffer,
+        ContentType: detectedMime,
+        ContentDisposition: 'attachment',
+        ACL: 'private',
+        Metadata: {
+          ownerId: params.userId,
+          malwareScanStatus: malwareScan.status,
+          untrustedContent: detectedMime === 'application/pdf' ? 'true' : 'false',
+        },
+      }),
+    );
+
+    return {
+      storageKey,
+      mimeType: detectedMime,
+      sizeBytes: finalBuffer.length,
+      malwareScan,
+    };
+  }
+
+  /**
    * Validates image magic bytes, decodes with sharp, strips EXIF/GPS metadata via re-encoding,
    * and uploads to a unique user-scoped private S3/MinIO object key.
    */
@@ -311,6 +484,9 @@ export class StorageService implements OnModuleInit {
       ttlSec?: number;
       skipOwnershipCheck?: boolean;
       expectedFolder?: string;
+      forceAttachment?: boolean;
+      responseContentType?: string;
+      downloadFilename?: string;
     },
   ): Promise<PresignedUrlResult> {
     this.validateObjectKeySyntax(storageKey, options?.expectedFolder);
@@ -323,11 +499,22 @@ export class StorageService implements OnModuleInit {
     const bucket = this.requireBucket();
     const ttlSec = Math.min(Math.max(options?.ttlSec ?? this.defaultPresignedTtlSec, 1), 3600);
 
+    const safeFilename = options?.downloadFilename?.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const contentDisposition = options?.forceAttachment
+      ? safeFilename
+        ? `attachment; filename="${safeFilename}"`
+        : 'attachment'
+      : undefined;
+
     const url = await getSignedUrl(
       client,
       new GetObjectCommand({
         Bucket: bucket,
         Key: storageKey,
+        ...(contentDisposition ? { ResponseContentDisposition: contentDisposition } : {}),
+        ...(options?.responseContentType
+          ? { ResponseContentType: options.responseContentType }
+          : {}),
       }),
       { expiresIn: ttlSec },
     );

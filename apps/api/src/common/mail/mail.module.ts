@@ -13,6 +13,13 @@ export interface SendOtpEmailParams {
   expiresInMinutes: number;
 }
 
+export interface SendVerificationEmailParams {
+  toEmail: string;
+  fullName: string;
+  event: 'submitted' | 'approved' | 'changes_requested' | 'rejected';
+  reason?: string | null;
+}
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -73,6 +80,56 @@ export class MailService {
     });
 
     this.logger.log(`Dispatched transactional OTP email [purpose=${params.purpose}]`);
+  }
+
+  /**
+   * Sends a doctor verification lifecycle notification email via Mailpit / SMTP.
+   * SECURITY INVARIANT: Never includes document contents, National ID numbers, or presigned URLs.
+   */
+  async sendDoctorVerificationEmail(params: SendVerificationEmailParams): Promise<void> {
+    const subjectMap: Record<SendVerificationEmailParams['event'], string> = {
+      submitted: 'Naillix — Verification application submitted',
+      approved: 'Naillix — Your doctor verification is approved',
+      changes_requested: 'Naillix — Action required for your doctor verification',
+      rejected: 'Naillix — Update on your doctor verification application',
+    };
+
+    const bodyLines: string[] = [`Hello Dr. ${params.fullName},`, ''];
+
+    if (params.event === 'submitted') {
+      bodyLines.push(
+        'We have received your verification application and uploaded credentials.',
+        'Our administrative review team will review your documents shortly.',
+      );
+    } else if (params.event === 'approved') {
+      bodyLines.push(
+        'Your medical license and credentials have been verified and approved.',
+        'Once your Naillix Pro plan is active, your profile is eligible to appear in the doctor directory.',
+      );
+    } else if (params.event === 'changes_requested') {
+      bodyLines.push(
+        'Additional updates are required before your verification can be approved.',
+        ...(params.reason ? [`Review notes: ${params.reason}`] : []),
+        'Please replace any flagged documents in your dashboard and resubmit your application.',
+      );
+    } else {
+      bodyLines.push(
+        'Your doctor verification application was not approved at this time.',
+        ...(params.reason ? [`Reason: ${params.reason}`] : []),
+        'You may update your documents and resubmit your verification application for review.',
+      );
+    }
+
+    bodyLines.push('', 'Thank you,', 'Naillix Verification Team');
+
+    await this.transporter.sendMail({
+      from: this.fromAddress,
+      to: params.toEmail,
+      subject: subjectMap[params.event],
+      text: bodyLines.join('\n'),
+    });
+
+    this.logger.log(`Dispatched verification email [event=${params.event}]`);
   }
 }
 

@@ -19,6 +19,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { RedisService } from '../src/common/redis/redis.service';
 import { StorageService } from '../src/common/storage/storage.service';
 import {
   APPLE_OAUTH_VERIFIER,
@@ -38,6 +39,7 @@ describe('Phase 05 — Patients, Doctors & Private Storage (e2e)', () => {
   let app: INestApplication;
   let httpServer: Server;
   let prisma: PrismaService;
+  let redis: RedisService;
   let storageService: StorageService;
   let devDbPrisma: PrismaClient | null = null;
   let devDbUserCountBefore = 0;
@@ -197,6 +199,8 @@ describe('Phase 05 — Patients, Doctors & Private Storage (e2e)', () => {
 
     httpServer = app.getHttpServer() as Server;
     prisma = moduleFixture.get<PrismaService>(PrismaService);
+    redis = moduleFixture.get<RedisService>(RedisService);
+    await redis.clearTestRateLimitKeys();
     storageService = moduleFixture.get<StorageService>(StorageService);
   });
 
@@ -259,6 +263,9 @@ describe('Phase 05 — Patients, Doctors & Private Storage (e2e)', () => {
         await devDbPrisma.$disconnect();
       }
     } finally {
+      if (redis) {
+        await redis.clearTestRateLimitKeys().catch(() => undefined);
+      }
       if (app) {
         await app.close();
       }
