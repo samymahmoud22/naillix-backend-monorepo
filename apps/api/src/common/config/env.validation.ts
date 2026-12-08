@@ -25,19 +25,45 @@ export const envSchema = z
     APP_TIMEZONE: z.string().min(1).default('Africa/Cairo'),
     SWAGGER_ENABLED: booleanFromEnv.optional(),
 
-    // Database & Redis
+    // Database & Redis (plus isolated test overrides)
     DATABASE_URL: optionalNonEmptyString,
+    TEST_DATABASE_URL: optionalNonEmptyString,
     REDIS_URL: optionalNonEmptyString,
+    TEST_REDIS_URL: optionalNonEmptyString,
 
-    // Auth, OAuth & Encryption (never hardcode fallback secrets)
+    // Auth, JWT, Password Policy, OTP, Rate Limiting & OAuth (never hardcode secrets)
     JWT_ACCESS_SECRET: secretMin32Optional,
     JWT_ACCESS_TTL: z.string().min(2).default('15m'),
+    JWT_ACCESS_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(900),
     JWT_REFRESH_SECRET: secretMin32Optional,
     JWT_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    JWT_REFRESH_REMEMBER_ME_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    JWT_ISSUER: z.string().min(2).default('naillix-api'),
+    JWT_AUDIENCE: z.string().min(2).default('naillix-clients'),
+
+    PASSWORD_MIN_LENGTH: z.coerce.number().int().min(8).max(64).default(8),
+    PASSWORD_MAX_LENGTH: z.coerce.number().int().min(32).max(256).default(128),
+    PASSWORD_HISTORY_LIMIT: z.coerce.number().int().min(1).max(20).default(5),
+    ARGON2_MEMORY_COST_KIB: z.coerce.number().int().min(16384).max(262144).default(65536),
+    ARGON2_TIME_COST: z.coerce.number().int().min(2).max(10).default(3),
+
+    OTP_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+    OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    OTP_RESEND_COOLDOWN_SEC: z.coerce.number().int().min(5).max(600).default(60),
+    OTP_MAX_RESENDS_PER_HOUR: z.coerce.number().int().min(1).max(20).default(5),
+    PASSWORD_RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+
+    AUTH_RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(5).max(3600).default(60),
+    AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(3).max(500).default(25),
+    AUTH_LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(20).default(5),
+    AUTH_LOGIN_LOCKOUT_SEC: z.coerce.number().int().min(30).max(86400).default(900),
+
     DATA_ENCRYPTION_KEY: secretMin32Optional,
     GOOGLE_CLIENT_ID: optionalNonEmptyString,
+    GOOGLE_JWKS_URL: z.string().url().default('https://www.googleapis.com/oauth2/v3/certs'),
     APPLE_SERVICE_ID: optionalNonEmptyString,
     APPLE_TEAM_ID: optionalNonEmptyString,
+    APPLE_JWKS_URL: z.string().url().default('https://appleid.apple.com/auth/keys'),
 
     // Private S3-Compatible Storage
     S3_ENDPOINT: z
@@ -68,7 +94,12 @@ export const envSchema = z
     PAYMOB_INTEGRATION_WALLET_ID: optionalNonEmptyString,
     PAYMOB_INTEGRATION_KIOSK_ID: optionalNonEmptyString,
 
-    // Notifications, Email & Telehealth Video
+    // Notifications, SMTP/Mailpit & Telehealth Video
+    SMTP_HOST: z.string().min(1).default('localhost'),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    SMTP_SECURE: booleanFromEnv.default(false),
+    SMTP_USER: optionalNonEmptyString,
+    SMTP_PASSWORD: optionalNonEmptyString,
     EMAIL_PROVIDER_API_KEY: optionalNonEmptyString,
     EMAIL_FROM_ADDRESS: z.string().email().default('noreply@naillix.local'),
     FIREBASE_PROJECT_ID: optionalNonEmptyString,

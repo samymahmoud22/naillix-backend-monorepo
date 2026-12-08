@@ -2,6 +2,7 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { EnvConfig } from '../../common/config/env.validation';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { RedisService } from '../../common/redis/redis.service';
 import type { LivenessResponseDto, ReadinessResponseDto } from './dto/health.dto';
 
 @Injectable()
@@ -9,6 +10,7 @@ export class HealthService {
   constructor(
     private readonly configService: ConfigService<EnvConfig, true>,
     private readonly prismaService: PrismaService,
+    private readonly redisService: RedisService,
   ) {}
 
   getLiveness(): LivenessResponseDto {
@@ -23,10 +25,16 @@ export class HealthService {
   }
 
   async getReadiness(verbose = false): Promise<ReadinessResponseDto> {
-    const dbHealth = await this.prismaService.checkHealth();
+    const [dbHealth, redisHealth] = await Promise.all([
+      this.prismaService.checkHealth(),
+      this.redisService.checkHealth(),
+    ]);
 
     if (dbHealth.status === 'down') {
       throw new ServiceUnavailableException('PostgreSQL database is unreachable');
+    }
+    if (redisHealth.status === 'down') {
+      throw new ServiceUnavailableException('Redis cache/rate-limit store is unreachable');
     }
 
     const base: ReadinessResponseDto = {
@@ -38,7 +46,10 @@ export class HealthService {
         ...(verbose && dbHealth.latencyMs !== undefined
           ? { databaseLatencyMs: dbHealth.latencyMs }
           : {}),
-        redis: 'pending_phase_10',
+        redis: redisHealth.status,
+        ...(verbose && redisHealth.latencyMs !== undefined
+          ? { redisLatencyMs: redisHealth.latencyMs }
+          : {}),
         storage: 'pending_phase_05',
         aiService: 'pending_phase_07',
       },

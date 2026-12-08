@@ -4,22 +4,27 @@ Base URL: `/api/v1`
 
 ---
 
-## 1. Auth, OAuth & Account Lifecycle
+## 1. Auth, OAuth, Sessions & Account Lifecycle
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | Public | Register patient or doctor; sends 6-digit verification OTP |
-| `POST` | `/auth/oauth/google` | Public | Sign in / register via Google OAuth |
-| `POST` | `/auth/oauth/apple` | Public | Sign in / register via Apple Sign In |
-| `POST` | `/auth/verify-email` | Public | Verify 6-digit email OTP |
-| `POST` | `/auth/resend-otp` | Public | Resend 6-digit verification/reset OTP |
-| `POST` | `/auth/login` | Public | Email + password sign in (`rememberMe` flag) -> JWT access + refresh |
-| `POST` | `/auth/refresh` | Public | Rotate refresh token and issue new access token |
-| `POST` | `/auth/logout` | Authenticated | Revoke current refresh token |
-| `POST` | `/auth/forgot-password` | Public | Send 6-digit password reset OTP |
-| `POST` | `/auth/reset-password` | Public | Reset password using verified OTP |
-| `POST` | `/auth/change-password` | Authenticated | Change password (requires `currentPassword`) |
-| `DELETE` | `/users/me` | Authenticated | Permanent account deletion (requires `currentPassword`) |
-| `PATCH` | `/users/me/preferences` | Authenticated | Update language (`en`, `ar`, `fr`) & UI preferences |
+| `POST` | `/auth/register` | Public | Register `patient` or `doctor` (never `admin`); hashes password (Argon2id) and sends 6-digit email OTP |
+| `POST` | `/auth/verify-email` | Public | Verify single-use 6-digit email OTP (`purpose=email_verify`) |
+| `POST` | `/auth/resend-otp` | Public | Resend 6-digit verification or password-reset OTP (cooldown & hourly rate limited) |
+| `POST` | `/auth/login` | Public | Email + password sign in (`rememberMe` flag) -> short-lived JWT access + rotating refresh token |
+| `POST` | `/auth/refresh` | Public | Transaction-safe refresh token rotation with reuse detection & family invalidation |
+| `POST` | `/auth/forgot-password` | Public | Request 6-digit password reset OTP (`purpose=password_reset`, enumeration-resistant) |
+| `POST` | `/auth/verify-reset-otp` | Public | Exchange valid 6-digit password reset OTP for a short-lived single-use `resetToken` |
+| `POST` | `/auth/reset-password` | Public | Reset password via `resetToken` (or `email` + `code`), enforcing `password_history` & revoking all sessions |
+| `POST` | `/auth/oauth/google` | Public | Sign in / register via Google OAuth RS256 ID token (`PENDING_CONFIGURATION` until `GOOGLE_CLIENT_ID` set) |
+| `POST` | `/auth/oauth/apple` | Public | Sign in / register via Apple Sign In RS256 ID token (`PENDING_CONFIGURATION` until `APPLE_SERVICE_ID` set) |
+| `POST` | `/auth/change-password` | Authenticated | Change password (requires `currentPassword`), enforces `password_history`, revokes active sessions |
+| `POST` | `/auth/logout` | Authenticated | Revoke current session and blacklist current JWT `jti` |
+| `POST` | `/auth/logout-all` | Authenticated | Sign out from all devices (revokes all user refresh tokens & active access tokens) |
+| `GET` | `/auth/me` | Authenticated | Get current authenticated user safe profile & doctor verification status |
+| `GET` | `/auth/sessions` | Authenticated | List active non-revoked sessions across devices for current user |
+| `DELETE` | `/auth/sessions/:sessionId` | Authenticated | Revoke a specific active session belonging to current user |
+| `DELETE` | `/users/me` | Authenticated | Permanent account deletion *(Phase 04 — requires `currentPassword`)* |
+| `PATCH` | `/users/me/preferences` | Authenticated | Update language (`en`, `ar`, `fr`) & UI preferences *(Phase 04)* |
 
 ## 2. Patient Profile & Health Info
 | Method | Endpoint | Auth / Role | Description |

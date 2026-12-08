@@ -5,69 +5,89 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 ---
 
 ## 1. Application & Server
-| Variable | Required | Description | Dev Example |
+| Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `NODE_ENV` | Yes | `development`, `test`, `production` | `development` |
-| `PORT` | Yes | NestJS HTTP/WS port | `3000` |
-| `API_CORS_ORIGINS` | Yes | Allowed frontend origins (comma-separated) | `http://localhost:3001` |
-| `APP_TIMEZONE` | Yes | Default display timezone | `Africa/Cairo` |
-| `SWAGGER_ENABLED` | No | Enable `/api/docs` (`false` in prod recommended) | `true` |
+| `NODE_ENV` | Yes | `development` | `development`, `test`, `production` |
+| `PORT` | Yes | `3000` | NestJS HTTP/WS port |
+| `API_CORS_ORIGINS` | Yes | `http://localhost:3001` | Allowed frontend origins (comma-separated) |
+| `APP_TIMEZONE` | Yes | `Africa/Cairo` | Default display timezone |
+| `SWAGGER_ENABLED` | No | `true` (`false` in prod) | Enable `/api/docs` |
 
-## 2. Database & Redis
-| Variable | Required | Description | Dev Example |
+## 2. Database & Redis (With Test Isolation)
+| Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `DATABASE_URL` | Yes | PostgreSQL connection URI | `postgresql://postgres:postgres@localhost:5432/naillix` |
-| `REDIS_URL` | Yes | Redis URI for cache, Socket.IO & BullMQ | `redis://localhost:6379` |
+| `DATABASE_URL` | Prod: Yes | — | Primary PostgreSQL connection URI (`naillix_dev` in local dev) |
+| `TEST_DATABASE_URL` | Test: Rec. | — | Isolated PostgreSQL test database (`naillix_test`) so automated tests never touch dev DB |
+| `REDIS_URL` | Prod: Yes | — | Primary Redis URI (`redis://localhost:6379/0` in local dev) |
+| `TEST_REDIS_URL` | Test: Rec. | — | Isolated Redis DB index (`redis://localhost:6379/1`) for automated test suites |
 
-## 3. Authentication, OAuth & Encryption
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `JWT_ACCESS_SECRET` | Yes | Secret/key for 15-min access tokens (min 32 bytes) |
-| `JWT_ACCESS_TTL` | Yes | e.g., `15m` |
-| `JWT_REFRESH_SECRET` | Yes | Secret for signing/verifying refresh tokens |
-| `JWT_REFRESH_TTL_DAYS` | Yes | Default `7` (`30` when `rememberMe=true`) |
-| `DATA_ENCRYPTION_KEY` | Yes | 32-byte AES-256-GCM key for doctor IBAN encryption |
-| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID(s) |
-| `APPLE_SERVICE_ID` | Cond. | Apple Sign In service ID (`[PENDING]` Apple dev account) |
-| `APPLE_TEAM_ID` | Cond. | Apple Developer Team ID |
+## 3. Authentication, JWT, Password Policy, OTP, Rate Limits & OAuth
+| Variable | Required | Default | Description |
+| :--- | :---: | :--- | :--- |
+| `JWT_ACCESS_SECRET` | Prod: Yes | — | Secret key for HS256 access tokens (min 32 characters; never hardcoded) |
+| `JWT_ACCESS_TTL` | No | `15m` | Human-readable TTL label |
+| `JWT_ACCESS_TTL_SEC` | No | `900` | Access token lifetime in seconds (`60..3600`) |
+| `JWT_REFRESH_SECRET` | Prod: Yes | — | Secret key for auth HMAC operations (min 32 characters) |
+| `JWT_REFRESH_TTL_DAYS` | No | `7` | Standard refresh session lifetime in days |
+| `JWT_REFRESH_REMEMBER_ME_TTL_DAYS` | No | `30` | Extended refresh session lifetime when `rememberMe=true` |
+| `JWT_ISSUER` | No | `naillix-api` | Expected `iss` claim enforced on JWT verification |
+| `JWT_AUDIENCE` | No | `naillix-clients` | Expected `aud` claim enforced on JWT verification |
+| `PASSWORD_MIN_LENGTH` | No | `8` | Configurable minimum password length |
+| `PASSWORD_MAX_LENGTH` | No | `128` | Configurable maximum password length |
+| `PASSWORD_HISTORY_LIMIT` | No | `5` | Number of previous Argon2id hashes checked on reset/change |
+| `ARGON2_MEMORY_COST_KIB` | No | `65536` | Argon2id memory cost in KiB (`65536` = 64 MB) |
+| `ARGON2_TIME_COST` | No | `3` | Argon2id iteration count |
+| `OTP_TTL_MINUTES` | No | `10` | 6-digit email OTP expiration window in minutes |
+| `OTP_MAX_ATTEMPTS` | No | `5` | Max failed OTP verification attempts before code invalidation |
+| `OTP_RESEND_COOLDOWN_SEC` | No | `60` | Minimum cooldown seconds between OTP resend requests |
+| `OTP_MAX_RESENDS_PER_HOUR` | No | `5` | Max OTP emails per address & purpose per hour |
+| `PASSWORD_RESET_TOKEN_TTL_MINUTES` | No | `10` | Single-use `resetToken` expiration in minutes |
+| `AUTH_RATE_LIMIT_WINDOW_SEC` | No | `60` | Default auth endpoint rate-limit window |
+| `AUTH_RATE_LIMIT_MAX_REQUESTS` | No | `25` | Default max requests per IP per window |
+| `AUTH_LOGIN_MAX_FAILURES` | No | `5` | Failed sign-in attempts before temporary lockout |
+| `AUTH_LOGIN_LOCKOUT_SEC` | No | `900` | Temporary brute-force lockout duration (`900` = 15 min) |
+| `DATA_ENCRYPTION_KEY` | Prod: Yes | — | 32+ char AES-256-GCM key for sensitive field encryption |
+| `GOOGLE_CLIENT_ID` | Cond. | — | Google OAuth audience (`PENDING_CONFIGURATION` if unset) |
+| `GOOGLE_JWKS_URL` | No | `https://www.googleapis.com/oauth2/v3/certs` | Google OIDC JWKS endpoint |
+| `APPLE_SERVICE_ID` | Cond. | — | Apple Sign In audience (`PENDING_CONFIGURATION` if unset) |
+| `APPLE_TEAM_ID` | Cond. | — | Apple Developer Team ID |
+| `APPLE_JWKS_URL` | No | `https://appleid.apple.com/auth/keys` | Apple OIDC JWKS endpoint |
 
 ## 4. Private S3-Compatible Object Storage
 | Variable | Required | Description |
 | :--- | :---: | :--- |
-| `S3_ENDPOINT` | Yes | MinIO (dev) or S3/R2 endpoint |
-| `S3_REGION` | Yes | e.g., `auto` or `eu-central-1` |
-| `S3_BUCKET` | Yes | Private bucket name (e.g., `naillix-private-media`) |
-| `S3_ACCESS_KEY_ID` | Yes | Storage access key |
-| `S3_SECRET_ACCESS_KEY` | Yes | Storage secret key |
-| `S3_PRESIGNED_TTL_SEC` | Yes | Short-lived download URL TTL (default `300`) |
+| `S3_ENDPOINT` | Prod: Yes | MinIO (dev) or S3/R2 endpoint |
+| `S3_REGION` | No | Default `us-east-1` |
+| `S3_BUCKET` | Prod: Yes | Private bucket name (e.g., `naillix-private-media`) |
+| `S3_ACCESS_KEY_ID` | Prod: Yes | Storage access key |
+| `S3_SECRET_ACCESS_KEY` | Prod: Yes | Storage secret key |
+| `S3_PRESIGNED_TTL_SEC` | No | Short-lived download URL TTL (default `300`) |
 
 ## 5. AI Inference Service (`apps/ai-service`)
 | Variable | Required | Description |
 | :--- | :---: | :--- |
-| `AI_SERVICE_URL` | Yes | Internal FastAPI URL (e.g., `http://ai-service:8000`) |
-| `AI_SERVICE_API_KEY` | Yes | Shared internal service authentication key |
-| `AI_SERVICE_TIMEOUT_MS` | Yes | Request timeout (default `15000`) |
-| `SCAN_MAX_PHOTOS_MOBILE` | Yes | Configurable limit (`3` per Figma mobile) |
-| `SCAN_MAX_PHOTOS_WEB` | Yes | Configurable limit (`10` per Figma web, `[PENDING]` unification) |
+| `AI_SERVICE_URL` | Yes | Internal FastAPI URL (default `http://localhost:8000`) |
+| `AI_SERVICE_API_KEY` | Prod: Yes | Shared internal service authentication key |
+| `AI_SERVICE_TIMEOUT_MS` | No | Request timeout (default `15000`) |
+| `SCAN_MAX_PHOTOS_MOBILE` | No | Configurable limit (`3` per Figma mobile) |
+| `SCAN_MAX_PHOTOS_WEB` | No | Configurable limit (`10` per Figma web, `[PENDING]` unification) |
 
 ## 6. Paymob Payment Gateway
 | Variable | Required | Description |
 | :--- | :---: | :--- |
-| `PAYMOB_API_KEY` | Yes | Paymob account API key |
-| `PAYMOB_SECRET_KEY` | Yes | Paymob Intention/Unified Checkout secret |
-| `PAYMOB_PUBLIC_KEY` | Yes | Paymob client public key |
-| `PAYMOB_HMAC_SECRET` | Yes | HMAC-SHA512 secret for webhook verification |
-| `PAYMOB_INTEGRATION_CARD_ID` | Yes | Card integration ID (Visa/Mastercard/Meeza) |
-| `PAYMOB_INTEGRATION_WALLET_ID` | Yes | Mobile wallet integration ID |
-| `PAYMOB_INTEGRATION_KIOSK_ID` | Opt. | Aman / Masary / valU integration ID |
+| `PAYMOB_API_KEY` / `PAYMOB_SECRET_KEY` / `PAYMOB_PUBLIC_KEY` | Cond. | Paymob API & Unified Checkout keys |
+| `PAYMOB_HMAC_SECRET` | Prod: Yes | HMAC-SHA512 secret for webhook verification |
+| `PAYMOB_INTEGRATION_CARD_ID` / `WALLET_ID` / `KIOSK_ID` | Cond. | Paymob payment method integration IDs |
 
-## 7. Notifications, Email & Telehealth Video
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `EMAIL_PROVIDER_API_KEY` | Yes | Resend / SES / SendGrid key (Mailpit SMTP in dev) |
-| `EMAIL_FROM_ADDRESS` | Yes | Verified sender e.g., `noreply@naillix.com` |
-| `FIREBASE_PROJECT_ID` | Yes | FCM project ID |
-| `FIREBASE_CLIENT_EMAIL` | Yes | Firebase service account email |
-| `FIREBASE_PRIVATE_KEY` | Yes | Firebase service account private key (escaped `\n`) |
-| `VIDEO_PROVIDER` | Yes | `livekit` or `agora` (`[PENDING]`) |
-| `LIVEKIT_WS_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | Cond. | Required if LiveKit selected |
+## 7. Notifications, SMTP / Mailpit & Telehealth Video
+| Variable | Required | Default | Description |
+| :--- | :---: | :--- | :--- |
+| `SMTP_HOST` | No | `localhost` | Mailpit SMTP host in local dev |
+| `SMTP_PORT` | No | `1025` | Mailpit SMTP port in local dev |
+| `SMTP_SECURE` | No | `false` | TLS toggle for SMTP relay |
+| `SMTP_USER` / `SMTP_PASSWORD` | Opt. | — | Optional SMTP relay credentials |
+| `EMAIL_FROM_ADDRESS` | No | `noreply@naillix.local` | Verified sender address |
+| `EMAIL_PROVIDER_API_KEY` | Opt. | — | External transactional email API key |
+| `FIREBASE_PROJECT_ID` / `CLIENT_EMAIL` / `PRIVATE_KEY` | Cond. | — | FCM push notification credentials |
+| `VIDEO_PROVIDER` | No | `livekit` | `livekit` or `agora` (`[PENDING]`) |
+| `LIVEKIT_WS_URL` / `API_KEY` / `API_SECRET` | Cond. | — | Telehealth video credentials |

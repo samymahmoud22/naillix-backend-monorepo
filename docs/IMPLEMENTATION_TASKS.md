@@ -22,12 +22,15 @@
   - **Acceptance:** Double-booking same slot fails at DB level with `23505`; seed creates synthetic data without real PII. | **Tests:** Migration + constraint + concurrency integration tests. | **Status:** `DONE`
 
 ### Phase 03 — Authentication
-- **TASK-03.1:** Implement Email/Password Register, Email 6-digit OTP verify/resend, Login (`rememberMe`), Argon2id hashing, and `password_history`.
-  - **Deps:** TASK-02.1 | **Files:** `apps/api/src/modules/auth/*`
-  - **Acceptance:** Full register -> OTP -> login flow works; wrong password/expired OTP return clean `401`/`400`. | **Tests:** Unit + Auth E2E tests. | **Status:** `TODO`
-- **TASK-03.2:** Implement Refresh Token Rotation with reuse detection, Forgot/Reset/Change Password, Logout, and Google/Apple OAuth JWKS verification (`Apple [PENDING]`).
-  - **Deps:** TASK-03.1 | **Files:** `apps/api/src/modules/auth/strategies/*`, `apps/api/src/modules/auth/oauth.service.ts`
-  - **Acceptance:** Reusing a rotated token revokes token family; password reuse rejected. | **Tests:** Refresh reuse integration test + OAuth unit mocks. | **Status:** `TODO`
+- **TASK-03.1:** Implement Email/Password Register, Email 6-digit OTP verify/resend (Mailpit SMTP), Login (`rememberMe`), Argon2id hashing, `password_history`, Redis brute-force/rate limiting, and deny-by-default RBAC guards (`JwtAuthGuard`, `RolesGuard`, `VerifiedDoctorGuard`).
+  - **Deps:** TASK-02.1 | **Files:** `apps/api/src/modules/auth/*`, `apps/api/src/common/guards/*`, `apps/api/src/common/decorators/*`, `apps/api/src/common/redis/*`, `apps/api/src/common/mail/*`
+  - **Acceptance:** Full register -> OTP -> login flow works; wrong password/expired OTP return clean `401`/`400`; admin/verified-doctor escalation blocked. | **Tests:** Unit + Auth E2E tests on isolated `naillix_test` DB. | **Status:** `DONE`
+- **TASK-03.2:** Implement transaction-safe Refresh Token Rotation with reuse detection & family invalidation, Forgot/Verify-Reset-OTP/Reset/Change Password, Session Management (`me`, `sessions`, `logout`, `logout-all`), and RS256 JWKS OAuth verifier architecture for Google & Apple.
+  - **Deps:** TASK-03.1 | **Files:** `apps/api/src/modules/auth/token-session.service.ts`, `apps/api/src/modules/auth/providers/*`, `apps/api/test/auth.e2e-spec.ts`
+  - **Acceptance:** Reusing a rotated token revokes token family; password reuse rejected; RS256 JWKS unit & DI-mocked E2E OAuth tests pass. | **Tests:** Refresh reuse/concurrency + OAuth unit & E2E tests. | **Status:** `DONE`
+- **TASK-03.3:** Execute live end-to-end Google OAuth and Apple Sign In verification once real OAuth client/service credentials (`GOOGLE_CLIENT_ID`, `APPLE_SERVICE_ID`, `APPLE_TEAM_ID`) are provisioned.
+  - **Deps:** TASK-03.2 | **Files:** `.env` (runtime credentials only)
+  - **Acceptance:** Real Google & Apple issued ID tokens verified against live provider JWKS. | **Tests:** Live OAuth smoke check. | **Status:** `PENDING_CONFIGURATION`
 
 ### Phase 04 — Users & Permissions
 - **TASK-04.1:** Implement `JwtAuthGuard`, `@Roles()` guard, `@RequireVerifiedDoctor()`, `@RequireActiveSubscription()`, and `PATCH /users/me/preferences` (`en`/`ar`/`fr`).

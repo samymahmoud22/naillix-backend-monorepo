@@ -2,17 +2,23 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { RedisService } from '../../common/redis/redis.service';
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
 
 describe('HealthController', () => {
   let controller: HealthController;
-  let mockCheckHealth: jest.Mock;
+  let mockCheckDbHealth: jest.Mock;
+  let mockCheckRedisHealth: jest.Mock;
 
   beforeEach(async () => {
-    mockCheckHealth = jest.fn().mockResolvedValue({
+    mockCheckDbHealth = jest.fn().mockResolvedValue({
       status: 'up',
       latencyMs: 1.35,
+    });
+    mockCheckRedisHealth = jest.fn().mockResolvedValue({
+      status: 'up',
+      latencyMs: 0.65,
     });
 
     const module: TestingModule = await Test.createTestingModule({
@@ -32,7 +38,13 @@ describe('HealthController', () => {
         {
           provide: PrismaService,
           useValue: {
-            checkHealth: mockCheckHealth,
+            checkHealth: mockCheckDbHealth,
+          },
+        },
+        {
+          provide: RedisService,
+          useValue: {
+            checkHealth: mockCheckRedisHealth,
           },
         },
       ],
@@ -49,21 +61,27 @@ describe('HealthController', () => {
     expect(typeof res.uptimeSeconds).toBe('number');
   });
 
-  it('returns readiness payload with database up and includes verbose details only when requested', async () => {
+  it('returns readiness payload with database and redis up and includes verbose details when requested', async () => {
     const basic = await controller.checkReady({});
     expect(basic.status).toBe('ready');
     expect(basic.checks.api).toBe('up');
     expect(basic.checks.database).toBe('up');
+    expect(basic.checks.redis).toBe('up');
     expect(basic.checks.databaseLatencyMs).toBeUndefined();
+    expect(basic.checks.redisLatencyMs).toBeUndefined();
     expect(basic.timezone).toBeUndefined();
 
     const detailed = await controller.check({ verbose: 'true' });
     expect(detailed.timezone).toBe('Africa/Cairo');
     expect(detailed.checks.databaseLatencyMs).toBe(1.35);
+    expect(detailed.checks.redisLatencyMs).toBe(0.65);
   });
 
-  it('throws 503 ServiceUnavailableException when PostgreSQL check reports down', async () => {
-    mockCheckHealth.mockResolvedValueOnce({ status: 'down' });
+  it('throws 503 ServiceUnavailableException when PostgreSQL or Redis check reports down', async () => {
+    mockCheckDbHealth.mockResolvedValueOnce({ status: 'down' });
+    await expect(controller.checkReady({})).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    mockCheckRedisHealth.mockResolvedValueOnce({ status: 'down' });
     await expect(controller.checkReady({})).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });

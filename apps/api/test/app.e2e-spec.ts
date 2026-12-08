@@ -38,7 +38,7 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
     });
   });
 
-  it('GET /api/v1/health/ready?verbose=true verifies live PostgreSQL connectivity', async () => {
+  it('GET /api/v1/health/ready?verbose=true verifies live PostgreSQL and Redis connectivity', async () => {
     const customReqId = 'e2e-correlation-id-001';
     const res = await request(httpServer)
       .get('/api/v1/health/ready?verbose=true')
@@ -53,6 +53,7 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
       checks: {
         api: 'up',
         database: 'up',
+        redis: 'up',
       },
     });
     expect(
@@ -88,5 +89,7 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
 
     expect(body.info?.title).toBe('Naillix Backend API');
     expect(body.paths?.['/api/v1/health/live']).toBeDefined();
+    expect(body.paths?.['/api/v1/auth/register']).toBeDefined();
+    expect(body.paths?.['/api/v1/auth/login']).toBeDefined();
   });
 });

@@ -12,8 +12,9 @@ Backend monorepo for **Naillix** — a nail-health platform connecting **Patient
 | :--- | :--- |
 | **Core Backend API** | NestJS 11 + TypeScript (Strict Mode) — Modular Monolith (`apps/api`) |
 | **AI Inference Service** | Python 3.12+ + FastAPI (`apps/ai-service`) |
-| **Database & ORM** | PostgreSQL 16 + Prisma ORM *(Phase 02)* |
-| **Cache, Pub/Sub & Jobs** | Redis 7 + Socket.IO + BullMQ *(Phases 08–14)* |
+| **Database & ORM** | PostgreSQL 16 + Prisma ORM 6 (27 models, partial indexes, ACID tx) |
+| **Authentication & Security** | Argon2id, HS256 JWT + Refresh Token Rotation, Email OTP (Mailpit), RS256 OAuth JWKS, Deny-by-Default RBAC |
+| **Cache, Rate Limits & Jobs** | Redis 7 (`ioredis`) + Socket.IO + BullMQ *(Phases 08–14)* |
 | **Object Storage** | Private S3-compatible bucket (MinIO in local dev / AWS S3 or Cloudflare R2 in prod) |
 | **Payments** | Paymob (Bank Card, Mobile Wallets, Kiosk/Installments) *(Phase 11)* |
 | **Notifications** | Firebase Cloud Messaging (FCM) + Transactional Email (Mailpit in local dev) |
@@ -54,15 +55,19 @@ Copy-Item .env.example .env
 ```
 Review `.env` and customize local passwords/ports if needed. Never commit `.env` or real credentials.
 
-### 4.2 Install & Run NestJS API (`apps/api`)
+### 4.2 Database Migrations, Seed & Run NestJS API (`apps/api`)
 ```powershell
 npm install
+docker compose up -d postgres redis mailpit
+npm run prisma:migrate:deploy
+npm run prisma:seed
 npm run start:dev
 ```
 - **Base API Prefix:** `http://localhost:3000/api/v1`
 - **Liveness Probe:** `http://localhost:3000/api/v1/health/live`
-- **Readiness Probe:** `http://localhost:3000/api/v1/health/ready`
+- **Readiness Probe (Postgres + Redis):** `http://localhost:3000/api/v1/health/ready?verbose=true`
 - **Swagger OpenAPI UI:** `http://localhost:3000/api/docs`
+- **Mailpit Web UI (Local OTP Emails):** `http://localhost:8025`
 
 ### 4.3 Run FastAPI AI Service (`apps/ai-service`) Locally
 ```powershell
@@ -108,7 +113,10 @@ npm run build
 npm test
 npm run test:cov
 
-# End-to-End tests (Supertest)
+# PostgreSQL Integration tests (runs against isolated TEST_DATABASE_URL / naillix_test)
+npm run test:int
+
+# End-to-End tests (Supertest + isolated naillix_test + Redis DB 1 + Mailpit)
 npm run test:e2e
 ```
 
@@ -126,8 +134,9 @@ cd apps/ai-service
 
 - [FINAL_ARCHITECTURE.md](./docs/FINAL_ARCHITECTURE.md) — Complete 22-point engineering architecture
 - [PROJECT_STRUCTURE.md](./docs/PROJECT_STRUCTURE.md) — Monorepo layout & module boundaries
-- [DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — PostgreSQL 16 relational schema & indexes
+- [DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) & [DATABASE_ERD.md](./docs/DATABASE_ERD.md) — PostgreSQL 16 relational schema, ERD & partial indexes
 - [API_ENDPOINTS.md](./docs/API_ENDPOINTS.md) — `/api/v1` REST endpoint specification
+- [AUTHENTICATION_FLOW.md](./docs/AUTHENTICATION_FLOW.md) & [AUTHENTICATION_SECURITY.md](./docs/AUTHENTICATION_SECURITY.md) — Phase 03 Auth, OTP, Refresh Rotation, OAuth & RBAC
 - [SECURITY_REQUIREMENTS.md](./docs/SECURITY_REQUIREMENTS.md) — RBAC, token rotation, EXIF stripping, Paymob HMAC
 - [ARCHITECTURE_DECISIONS.md](./docs/ARCHITECTURE_DECISIONS.md) — ADRs & `[PENDING]` business decisions
 - [IMPLEMENTATION_TASKS.md](./docs/IMPLEMENTATION_TASKS.md) — 18-phase implementation backlog

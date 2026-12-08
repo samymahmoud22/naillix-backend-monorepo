@@ -21,7 +21,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   private readonly isConfigured: boolean;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
-    const databaseUrl = configService.get('DATABASE_URL', { infer: true });
+    const nodeEnv = configService.get('NODE_ENV', { infer: true });
+    const isTestRuntime = nodeEnv === 'test' || Boolean(process.env.JEST_WORKER_ID);
+    const testDatabaseUrl = configService.get('TEST_DATABASE_URL', { infer: true });
+    const primaryDatabaseUrl = configService.get('DATABASE_URL', { infer: true });
+    const databaseUrl = isTestRuntime && testDatabaseUrl ? testDatabaseUrl : primaryDatabaseUrl;
     super(
       databaseUrl
         ? {
