@@ -53,15 +53,19 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 | `APPLE_TEAM_ID` | Cond. | — | Apple Developer Team ID |
 | `APPLE_JWKS_URL` | No | `https://appleid.apple.com/auth/keys` | Apple OIDC JWKS endpoint |
 
-## 4. Private S3-Compatible Object Storage
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `S3_ENDPOINT` | Prod: Yes | MinIO (dev) or S3/R2 endpoint |
-| `S3_REGION` | No | Default `us-east-1` |
-| `S3_BUCKET` | Prod: Yes | Private bucket name (e.g., `naillix-private-media`) |
-| `S3_ACCESS_KEY_ID` | Prod: Yes | Storage access key |
-| `S3_SECRET_ACCESS_KEY` | Prod: Yes | Storage secret key |
-| `S3_PRESIGNED_TTL_SEC` | No | Short-lived download URL TTL (default `300`) |
+## 4. Private S3-Compatible Object Storage (MinIO Local Dev & Test Isolation)
+| Variable | Required | Default | Description |
+| :--- | :---: | :--- | :--- |
+| `S3_ENDPOINT` | Prod: Yes | `http://localhost:9000` | MinIO (dev) or AWS S3 / Cloudflare R2 endpoint |
+| `S3_REGION` | No | `us-east-1` | S3 signing region |
+| `S3_BUCKET` | Prod: Yes | `naillix-private-media` | Primary private bucket name |
+| `TEST_S3_BUCKET` | Test: Rec. | `naillix-test-media` | Isolated S3/MinIO bucket automatically used when `NODE_ENV=test` or `JEST_WORKER_ID` is set |
+| `S3_FORCE_PATH_STYLE` | No | `true` | Path-style S3 addressing (required for local MinIO) |
+| `S3_ACCESS_KEY_ID` | Prod: Yes | — | Storage access key (`MINIO_ROOT_USER` in `docker-compose.yml`) |
+| `S3_SECRET_ACCESS_KEY` | Prod: Yes | — | Storage secret key (`MINIO_ROOT_PASSWORD` in `docker-compose.yml`) |
+| `S3_PRESIGNED_TTL_SEC` | No | `300` | Default short-lived presigned download URL TTL in seconds |
+| `MINIO_API_PORT` | No | `9000` | Local Docker host port mapped to MinIO S3 API |
+| `MINIO_CONSOLE_PORT` | No | `9001` | Local Docker host port mapped to MinIO Web Console |
 
 ## 5. AI Inference Service (`apps/ai-service`)
 | Variable | Required | Description |

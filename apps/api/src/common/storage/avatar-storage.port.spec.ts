@@ -1,9 +1,19 @@
 import { BadRequestException } from '@nestjs/common';
-import { DeferredAvatarStorageAdapter } from './avatar-storage.port';
+import { S3AvatarStorageAdapter } from './avatar-storage.port';
+import type { StorageService } from './storage.service';
 
-describe('DeferredAvatarStorageAdapter (unit)', () => {
-  const adapter = new DeferredAvatarStorageAdapter();
+describe('S3AvatarStorageAdapter (unit)', () => {
+  const mockStorageService = {
+    uploadPrivateImage: jest.fn(),
+    getPresignedDownloadUrl: jest.fn(),
+    deleteObject: jest.fn(),
+  } as unknown as StorageService;
+  const adapter = new S3AvatarStorageAdapter(mockStorageService);
   const userId = '11111111-1111-4111-8111-111111111111';
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('accepts valid user-scoped JPEG/PNG/WebP avatar object keys within 10 MB', async () => {
     const result = await adapter.validateAvatarMetadata(userId, {
@@ -57,5 +67,26 @@ describe('DeferredAvatarStorageAdapter (unit)', () => {
         fileSizeBytes: 1024,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('delegates avatar upload and presigned URL generation to StorageService', async () => {
+    (mockStorageService.uploadPrivateImage as jest.Mock).mockResolvedValueOnce({
+      storageKey: `avatars/${userId}/avatar.webp`,
+      mimeType: 'image/webp',
+      sizeBytes: 2048,
+    });
+    (mockStorageService.getPresignedDownloadUrl as jest.Mock).mockResolvedValueOnce({
+      url: 'http://127.0.0.1:9000/naillix-test-media/avatars/x?X-Amz-Signature=abc',
+      expiresInSec: 900,
+    });
+
+    const result = await adapter.uploadAvatar(userId, Buffer.from([1, 2, 3]), 'image/webp');
+    expect(result).toEqual({
+      storageKey: `avatars/${userId}/avatar.webp`,
+      mimeType: 'image/webp',
+      sizeBytes: 2048,
+      presignedUrl: 'http://127.0.0.1:9000/naillix-test-media/avatars/x?X-Amz-Signature=abc',
+      expiresInSec: 900,
+    });
   });
 });

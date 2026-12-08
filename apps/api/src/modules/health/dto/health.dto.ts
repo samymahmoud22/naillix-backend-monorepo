@@ -47,8 +47,11 @@ export class ReadinessChecksDto {
   @ApiPropertyOptional({ example: 0.85 })
   redisLatencyMs?: number;
 
-  @ApiProperty({ example: 'pending_phase_05' })
-  storage!: string;
+  @ApiProperty({ example: 'up' })
+  storage!: 'up' | 'down' | 'not_configured';
+
+  @ApiPropertyOptional({ example: 2.15 })
+  storageLatencyMs?: number;
 
   @ApiProperty({ example: 'pending_phase_07' })
   aiService!: string;

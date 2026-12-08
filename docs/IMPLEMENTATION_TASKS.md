@@ -39,14 +39,17 @@
 - **TASK-04.2:** Implement `DELETE /users/me` (requires `currentPassword` or `"DELETE"` for passwordless OAuth, blocks active pending/scheduled consultations, revokes all sessions/tokens, soft-deletes & anonymizes PII while preserving `RESTRICT` clinical/financial ledger rows `[PENDING PEND-08]`).
   - **Deps:** TASK-04.1 | **Files:** `apps/api/src/modules/users/users.service.ts`, `apps/api/test/users.e2e-spec.ts`
   - **Acceptance:** Deleted account cannot log in or refresh; financial/clinical FK integrity remains intact. | **Tests:** Account deletion E2E integration tests. | **Status:** `DONE`
+- **TASK-04.3 (Security Follow-Up):** Enforce recent OAuth re-authentication (e.g., fresh ID token / short-lived step-up challenge) before passwordless OAuth account deletion (`DELETE /users/me`), replacing standalone `"DELETE"` confirmation text.
+  - **Deps:** TASK-04.2 | **Files:** `apps/api/src/modules/users/users.service.ts`, `apps/api/src/modules/users/dto/users.dto.ts`
+  - **Acceptance:** OAuth-only deletion requires recent verified re-authentication rather than typed `"DELETE"` alone (`[SECURITY_NOTE]` from Phase 04 review). | **Status:** `TODO`
 
 ### Phase 05 — Patients & Doctors
-- **TASK-05.1:** Implement S3 private storage service + `sharp` EXIF/GPS stripper + pre-signed URL generator (5-min TTL).
-  - **Deps:** TASK-01.2 | **Files:** `apps/api/src/common/storage/storage.service.ts`
-  - **Acceptance:** Uploaded synthetic JPEGs have EXIF stripped and are unreachable without signed URL. | **Tests:** Storage & EXIF stripping unit/integration tests. | **Status:** `TODO`
-- **TASK-05.2:** Implement `/patients/me` (personal + health + inherited cardiology info + live summary counts) and `/doctors` public directory/search + `/doctors/me` & `/doctors/me/availability`.
-  - **Deps:** TASK-04.1, TASK-05.1 | **Files:** `apps/api/src/modules/patients/*`, `apps/api/src/modules/doctors/*`
-  - **Acceptance:** Directory returns only verified + active `Naillix Pro` doctors with calculated slots in `Africa/Cairo`. | **Tests:** Patient/Doctor profile & slot generation tests. | **Status:** `TODO`
+- **TASK-05.1:** Implement S3/MinIO private `StorageModule` + magic-byte inspection + `sharp` EXIF/GPS stripper + short-lived pre-signed URL generator (300s default TTL) + `S3AvatarStorageAdapter` + `TEST_S3_BUCKET` isolation.
+  - **Deps:** TASK-01.2 | **Files:** `apps/api/src/common/storage/storage.service.ts`, `apps/api/src/common/storage/storage.module.ts`, `apps/api/src/common/storage/avatar-storage.port.ts`, `apps/api/test/storage.int-spec.ts`
+  - **Acceptance:** Uploaded synthetic images have EXIF stripped, direct unauthenticated MinIO GET returns `403`, presigned GET returns `200`, expired URLs return `403`, and cross-user keys return `403`. | **Tests:** Storage & EXIF stripping unit (`storage.service.spec.ts`, `avatar-storage.port.spec.ts`) & MinIO integration tests (`storage.int-spec.ts`). | **Status:** `DONE`
+- **TASK-05.2:** Implement `PatientsModule` (`/patients/me`, `/patients/me/avatar`) and `DoctorsModule` (`/doctors/me`, `/doctors/me/avatar`, `/doctors/me/availability`, plus authenticated directory `GET /doctors` and `GET /doctors/:id`).
+  - **Deps:** TASK-04.1, TASK-05.1 | **Files:** `apps/api/src/modules/patients/*`, `apps/api/src/modules/doctors/*`, `apps/api/test/patients-doctors.e2e-spec.ts`
+  - **Acceptance:** Directory returns only verified, active, email-verified `Naillix Pro`-subscribed doctors with zero private PII/license/IBAN leaks; overlapping availability rejected (`OVERLAPPING_AVAILABILITY`). | **Tests:** `doctors.service.spec.ts` unit tests + `patients-doctors.e2e-spec.ts` E2E suite. | **Status:** `DONE`
 
 ### Phase 06 — Doctor Verification
 - **TASK-06.1:** Implement `POST /doctors/me/documents` (`medical_license`, `national_id`, `specialty_certificate`, max 10 MB PDF/JPG) and verification status retrieval.

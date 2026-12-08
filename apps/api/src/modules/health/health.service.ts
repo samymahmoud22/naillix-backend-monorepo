@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { EnvConfig } from '../../common/config/env.validation';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
+import { StorageService } from '../../common/storage/storage.service';
 import type { LivenessResponseDto, ReadinessResponseDto } from './dto/health.dto';
 
 @Injectable()
@@ -11,6 +12,7 @@ export class HealthService {
     private readonly configService: ConfigService<EnvConfig, true>,
     private readonly prismaService: PrismaService,
     private readonly redisService: RedisService,
+    private readonly storageService: StorageService,
   ) {}
 
   getLiveness(): LivenessResponseDto {
@@ -25,9 +27,10 @@ export class HealthService {
   }
 
   async getReadiness(verbose = false): Promise<ReadinessResponseDto> {
-    const [dbHealth, redisHealth] = await Promise.all([
+    const [dbHealth, redisHealth, storageHealth] = await Promise.all([
       this.prismaService.checkHealth(),
       this.redisService.checkHealth(),
+      this.storageService.checkHealth(),
     ]);
 
     if (dbHealth.status === 'down') {
@@ -35,6 +38,9 @@ export class HealthService {
     }
     if (redisHealth.status === 'down') {
       throw new ServiceUnavailableException('Redis cache/rate-limit store is unreachable');
+    }
+    if (storageHealth.status === 'down') {
+      throw new ServiceUnavailableException('Private S3/MinIO object storage is unreachable');
     }
 
     const base: ReadinessResponseDto = {
@@ -50,7 +56,10 @@ export class HealthService {
         ...(verbose && redisHealth.latencyMs !== undefined
           ? { redisLatencyMs: redisHealth.latencyMs }
           : {}),
-        storage: 'pending_phase_05',
+        storage: storageHealth.status,
+        ...(verbose && storageHealth.latencyMs !== undefined
+          ? { storageLatencyMs: storageHealth.latencyMs }
+          : {}),
         aiService: 'pending_phase_07',
       },
       timestamp: new Date().toISOString(),

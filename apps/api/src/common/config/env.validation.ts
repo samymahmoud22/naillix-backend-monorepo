@@ -65,7 +65,7 @@ export const envSchema = z
     APPLE_TEAM_ID: optionalNonEmptyString,
     APPLE_JWKS_URL: z.string().url().default('https://appleid.apple.com/auth/keys'),
 
-    // Private S3-Compatible Storage
+    // Private S3-Compatible Storage (plus isolated test bucket)
     S3_ENDPOINT: z
       .string()
       .url()
@@ -74,6 +74,8 @@ export const envSchema = z
       .transform((v) => v || undefined),
     S3_REGION: z.string().min(1).default('us-east-1'),
     S3_BUCKET: optionalNonEmptyString,
+    TEST_S3_BUCKET: optionalNonEmptyString,
+    S3_FORCE_PATH_STYLE: booleanFromEnv.default(true),
     S3_ACCESS_KEY_ID: optionalNonEmptyString,
     S3_SECRET_ACCESS_KEY: optionalNonEmptyString,
     S3_PRESIGNED_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(300),

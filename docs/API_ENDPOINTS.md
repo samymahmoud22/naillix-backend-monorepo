@@ -30,12 +30,12 @@ Base URL: `/api/v1`
 | `PUT` | `/users/me/notification-preferences` | Authenticated | Update role-permitted notification toggles (`patient`/`doctor`/`admin` field boundaries enforced) |
 | `DELETE` | `/users/me` | Authenticated | Permanent account deletion (requires `currentPassword`, blocks active bookings, anonymizes PII, revokes sessions) |
 
-## 2. Patient Profile & Health Info
+## 2. Patient Profile & Health Info *(Implemented — Phase 05)*
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/patients/me` | Patient | Profile, health info, and live counts (scans, doctors, consultations) |
-| `PUT` | `/patients/me` | Patient | Update personal & health info (DOB, gender, allergies, conditions, inherited cardiology conditions, meds, doctor notes) |
-| `POST` | `/patients/me/avatar` | Patient | Upload profile photo |
+| `GET` | `/patients/me` | Patient | Profile, health info (`allergies`, `medicalConditions`, `inheritedConditions`, `currentMedications`, `notesForDoctor`), signed avatar URL, completion flag, and live counts (`scansCount`, `doctorsCount`, `consultationsCount`) |
+| `PUT` | `/patients/me` | Patient | Update personal & health info (`dateOfBirth`, `gender`, `allergies`, `medicalConditions`, `inheritedConditions`, `currentMedications`, `notesForDoctor`) |
+| `POST` | `/patients/me/avatar` | Patient | Multipart upload (`file`, max 10 MB JPEG/PNG/WebP); validates magic bytes, strips EXIF, stores privately in MinIO/S3, replaces prior avatar object, returns short-lived presigned URL |
 
 ## 3. AI Nail Scans & Reports
 | Method | Endpoint | Auth / Role | Description |
@@ -46,15 +46,17 @@ Base URL: `/api/v1`
 | `GET` | `/scans/:id/pdf` | Patient | Download full AI scan report as PDF (requires `Naillix Plus` or 149 EGP report unlock) |
 | `DELETE` | `/scans/:id` | Patient | Delete scan from patient history |
 
-## 4. Doctors Directory, Profile, Availability & Scan Reviews
+## 4. Doctors Directory, Profile, Availability & Scan Reviews *(Directory, Self-Profile, Avatar & Availability Implemented — Phase 05)*
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/doctors` | Authenticated | Search verified & `Naillix Pro`-active doctors (`q=`, `specialty=`, `sort=top_rated|best_price`, `availableToday=true`) |
-| `GET` | `/doctors/:id` | Authenticated | Public doctor profile, clinic info, fees, reviews, and available slots (`?date=YYYY-MM-DD`) |
-| `GET` | `/doctors/me` | Doctor | Doctor dashboard KPIs, verification status, subscription status, profile |
-| `PUT` | `/doctors/me` | Doctor | Update professional & clinic profile |
-| `POST` | `/doctors/me/documents` | Doctor | Upload verification docs (`medical_license`, `national_id`, `specialty_certificate`) |
-| `PUT` | `/doctors/me/availability` | Doctor | Set consultation prices (`video`, `chat`, `clinic`), session length (`15|30|45`), and weekly hours |
+| `GET` | `/doctors` | Authenticated | Search & filter verified, active, email-verified, `Naillix Pro`-subscribed doctors (`q=`, `specialty=`, `consultationType=`, `location=`, `minFee=`, `maxFee=`, `minRating=`, `availableToday=true`, `sort=top_rated\|best_price\|experience`, `page=`, `limit=`) |
+| `GET` | `/doctors/:id` | Authenticated | Public doctor profile, clinic info, supported consultation types, fees, availability slots, and anonymized recent reviews |
+| `GET` | `/doctors/me` | Doctor | Doctor dashboard KPIs, verification status, `Naillix Pro` subscription status, fees, availability, and profile |
+| `PUT` | `/doctors/me` | Doctor | Update professional profile, clinic info, and configurable consultation fees (`videoFeeEgp`, `chatFeeEgp`, `clinicFeeEgp`, `sessionDurationMin`) |
+| `POST` | `/doctors/me/avatar` | Doctor | Multipart upload (`file`, max 10 MB JPEG/PNG/WebP) to private MinIO/S3 storage with EXIF removal & old-avatar cleanup |
+| `GET` | `/doctors/me/availability` | Doctor | Retrieve doctor timezone (`Africa/Cairo` default) and weekly recurring availability slots |
+| `PUT` | `/doctors/me/availability` | Doctor | Atomically replace weekly recurring hours (`dayOfWeek`, `startTime`, `endTime`, `isAvailable`) & optional IANA `timezone` (rejects invalid ranges, duplicates, overlaps) |
+| `POST` | `/doctors/me/documents` | Doctor | Upload verification docs (`medical_license`, `national_id`, `specialty_certificate`) *(Phase 06)* |
 | `GET` | `/doctors/me/scans/pending` | Doctor (Verified+Pro) | List patient scans queued for review |
 | `POST` | `/doctors/me/scans/:scanId/review` | Doctor (Verified+Pro) | Submit clinical review OR request new photo (`reasons[]`, `message`) |
 | `GET` | `/doctors/me/earnings` | Doctor (Verified+Pro) | Earnings overview (`period=week|month|year`), breakdown by type, next Tuesday payout |

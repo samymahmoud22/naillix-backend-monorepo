@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import {
   AVATAR_OBJECT_STORAGE_PORT,
-  DeferredAvatarStorageAdapter,
+  S3AvatarStorageAdapter,
 } from '../../common/storage/avatar-storage.port';
 import { AuthModule } from '../auth/auth.module';
 import { UsersController } from './users.controller';
@@ -14,7 +14,7 @@ import { UsersService } from './users.service';
     UsersService,
     {
       provide: AVATAR_OBJECT_STORAGE_PORT,
-      useClass: DeferredAvatarStorageAdapter,
+      useClass: S3AvatarStorageAdapter,
     },
   ],
   exports: [UsersService],

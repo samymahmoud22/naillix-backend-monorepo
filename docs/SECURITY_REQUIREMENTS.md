@@ -5,7 +5,7 @@
 - **OTP Hardening:** 6-digit OTPs hashed in `otp_codes`, 10-minute TTL, max 5 failed attempts per code, rate-limited resend cooldown (e.g., 60s).
 - **OAuth Verification:** Verify Google ID tokens and Apple Identity tokens server-side using official JWKS endpoints before creating/linking `oauth_accounts`.
 - **JWT & Refresh Rotation:** Short-lived JWT access tokens (15 min); refresh tokens stored hashed in `refresh_tokens` with automatic rotation and reuse detection.
-- **Account Deletion (`DELETE /users/me`):** Requires re-authentication with `currentPassword` (or recent OAuth re-auth), revokes all sessions/tokens immediately, and anonymizes PII while preserving legally required financial/payment ledger integrity.
+- **Account Deletion (`DELETE /users/me`):** Currently requires `currentPassword` (or typed `"DELETE"` for passwordless OAuth users), revokes all sessions/tokens immediately, and anonymizes PII while preserving legally required financial/payment ledger integrity. *Tracked Security Follow-Up (`TASK-04.3`):* Replace standalone `"DELETE"` confirmation for OAuth-only accounts with recent verified OAuth re-authentication before deletion.
 
 ## 2. Role-Based Authorization (RBAC) & Resource Scoping
 - **Global Guard Pipeline (Deny-by-Default):** `AuthRateLimitGuard` -> `JwtAuthGuard` -> `RolesGuard` -> `VerifiedDoctorGuard` -> `ActiveSubscriptionGuard`.
@@ -18,9 +18,9 @@
 - **Admin:** Strict `@Roles('admin')` guard on all `/admin/*` endpoints; all admin mutations (doctor approve/reject/suspend, refunds, role edits) recorded in `audit_logs`.
 
 ## 3. Medical Data & File Upload Security
-- **Encryption:** TLS 1.2+ in transit; AES-256 server-side encryption (SSE-S3 / KMS) at rest for nail scan photos, doctor licenses, National IDs, and specialty certificates.
-- **Private Bucket Policy:** Zero public read access on S3 buckets; all downloads use short-lived (e.g., 5-minute) pre-signed URLs after authorization verification.
-- **Upload Validation:** Check magic bytes (JPG/PNG for scans & ID; PDF for medical license/certificates), enforce max 10 MB per file, strip EXIF/GPS metadata from uploaded nail photos, and scan uploads for malware if required.
+- **Encryption & Private Bucket Policy:** TLS 1.2+ in transit; private S3/MinIO bucket enforced via `PutPublicAccessBlock` and explicit `Deny` anonymous `s3:GetObject` bucket policy (`StorageService.ensurePrivateBucket`). All downloads require short-lived pre-signed GET URLs (`S3_PRESIGNED_TTL_SEC=300` default) after ownership/authorization checks (`assertKeyOwnedByUser` and `validateObjectKeySyntax` blocking path traversal `..` and external `http(s)://` injection).
+- **Upload Validation & EXIF Stripping:** Inspect binary magic bytes (`JPEG`, `PNG`, `WebP`) instead of trusting client extensions/headers, enforce declared MIME match (when non-`octet-stream`) and max 10 MB limit, decode & re-encode via `sharp` to strip EXIF/GPS/IPTC/XMP metadata, clean up orphan objects on DB rollback, and delete replaced previous avatars. PDF/document validation for verification docs is scheduled in Phase 06.
+- **Medical Audit Log Hygiene:** `PatientsService` logs only updated field names (`{ updatedFields }`) in `audit_logs`, never plaintext allergies, conditions, or medications.
 
 ## 4. Payment & Paymob Security
 - **HMAC Webhook Validation:** Every `POST /payments/paymob/webhook` must verify Paymob's HMAC-SHA512 signature using the secret key in constant time before processing.

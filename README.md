@@ -58,15 +58,15 @@ Review `.env` and customize local passwords/ports if needed. Never commit `.env`
 ### 4.2 Database Migrations, Seed & Run NestJS API (`apps/api`)
 ```powershell
 npm install
-docker compose up -d postgres redis mailpit
+docker compose up -d postgres redis mailpit minio
 npm run prisma:migrate:deploy
 npm run prisma:seed
 npm run start:dev
 ```
 - **Base API Prefix:** `http://localhost:3000/api/v1`
 - **Liveness Probe:** `http://localhost:3000/api/v1/health/live`
-- **Readiness Probe (Postgres + Redis):** `http://localhost:3000/api/v1/health/ready?verbose=true`
-- **Swagger OpenAPI UI:** `http://localhost:3000/api/docs`
+- **Readiness Probe (Postgres + Redis + Storage):** `http://localhost:3000/api/v1/health/ready?verbose=true`
+- **Swagger OpenAPI UI (30 paths):** `http://localhost:3000/api/docs`
 - **Mailpit Web UI (Local OTP Emails):** `http://localhost:8025`
 
 ### 4.3 Run FastAPI AI Service (`apps/ai-service`) Locally
@@ -113,10 +113,10 @@ npm run build
 npm test
 npm run test:cov
 
-# PostgreSQL Integration tests (runs against isolated TEST_DATABASE_URL / naillix_test)
+# PostgreSQL & MinIO Storage Integration tests (runs against isolated naillix_test & TEST_S3_BUCKET)
 npm run test:int
 
-# End-to-End tests (Supertest + isolated naillix_test + Redis DB 1 + Mailpit)
+# End-to-End tests (Supertest + isolated naillix_test + Redis DB 1 + TEST_S3_BUCKET + Mailpit)
 npm run test:e2e
 ```
 
@@ -138,6 +138,7 @@ cd apps/ai-service
 - [API_ENDPOINTS.md](./docs/API_ENDPOINTS.md) — `/api/v1` REST endpoint specification
 - [AUTHENTICATION_FLOW.md](./docs/AUTHENTICATION_FLOW.md) & [AUTHENTICATION_SECURITY.md](./docs/AUTHENTICATION_SECURITY.md) — Phase 03 Auth, OTP, Refresh Rotation, OAuth & RBAC
 - [USERS_MODULE.md](./docs/USERS_MODULE.md) & [RBAC_PERMISSIONS_MATRIX.md](./docs/RBAC_PERMISSIONS_MATRIX.md) — Phase 04 Users, Preferences, Account Deletion & Permissions Matrix
+- [PATIENTS_MODULE.md](./docs/PATIENTS_MODULE.md), [DOCTORS_MODULE.md](./docs/DOCTORS_MODULE.md) & [FILE_STORAGE.md](./docs/FILE_STORAGE.md) — Phase 05 Patients, Doctors Directory/Availability & Private MinIO/S3 Storage
 - [SECURITY_REQUIREMENTS.md](./docs/SECURITY_REQUIREMENTS.md) — RBAC, token rotation, EXIF stripping, Paymob HMAC
 - [ARCHITECTURE_DECISIONS.md](./docs/ARCHITECTURE_DECISIONS.md) — ADRs & `[PENDING]` business decisions
 - [IMPLEMENTATION_TASKS.md](./docs/IMPLEMENTATION_TASKS.md) — 18-phase implementation backlog

@@ -12,8 +12,11 @@ import { MailModule } from './common/mail/mail.module';
 import { AuthorizationPolicyModule } from './common/policies/authorization-policy.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
+import { StorageModule } from './common/storage/storage.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { DoctorsModule } from './modules/doctors/doctors.module';
 import { HealthModule } from './modules/health/health.module';
+import { PatientsModule } from './modules/patients/patients.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -27,10 +30,13 @@ import { UsersModule } from './modules/users/users.module';
     AppLoggerModule,
     PrismaModule,
     RedisModule,
+    StorageModule,
     MailModule,
     AuthorizationPolicyModule,
     AuthModule,
     UsersModule,
+    PatientsModule,
+    DoctorsModule,
     HealthModule,
   ],
   providers: [

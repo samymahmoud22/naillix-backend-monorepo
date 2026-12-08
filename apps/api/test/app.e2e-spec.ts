@@ -54,6 +54,7 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
         api: 'up',
         database: 'up',
         redis: 'up',
+        storage: 'up',
       },
     });
     expect(
@@ -94,5 +95,12 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
     expect(body.paths?.['/api/v1/users/me']).toBeDefined();
     expect(body.paths?.['/api/v1/users/me/preferences']).toBeDefined();
     expect(body.paths?.['/api/v1/users/me/notification-preferences']).toBeDefined();
+    expect(body.paths?.['/api/v1/patients/me']).toBeDefined();
+    expect(body.paths?.['/api/v1/patients/me/avatar']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/avatar']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/me/availability']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors']).toBeDefined();
+    expect(body.paths?.['/api/v1/doctors/{id}']).toBeDefined();
   });
 });
