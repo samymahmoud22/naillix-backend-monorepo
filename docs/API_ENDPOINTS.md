@@ -75,16 +75,19 @@ See the [scan module](AI_SCANNING_MODULE.md) for ownership, pagination, error co
 ## 5. Consultations, Rescheduling, Video & Ratings
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/consultations` | Patient | Book consultation (`video`, `chat`, `clinic`) with optional `scanId` & `reason`; returns Paymob checkout session |
+| `GET` | `/doctors/:id/slots` | Patient | Eligible clinic/video slots on a doctor-local date. Optional display timezone and owned appointment ID for rescheduling. |
+| `POST` | `/consultations` | Patient | Book clinic/video with a UUID Idempotency-Key. Returns a pending-payment hold and server-priced EGP metadata. |
 | `GET` | `/consultations` | Patient / Doctor | List consultations (`type=`, `status=`, `timeframe=today|upcoming|past`) |
-| `GET` | `/consultations/:id` | Patient / Doctor | Appointment details (including full AI scan analysis for doctor) |
-| `POST` | `/consultations/:id/reschedule` | Patient | Reschedule Video/Clinic appointment (`newScheduledAt`); returns `409 Conflict` if slot taken; `0 EGP` extra fee |
-| `POST` | `/consultations/:id/cancel` | Patient / Doctor | Cancel appointment (checks 2-hour free cancellation policy) |
+| `GET` | `/consultations/:id` | Participant | Status, revision, price and timestamps. Linked scan access follows Phase 07 authorization. |
+| `POST` | `/consultations/:id/reschedule` | Owning patient | Current `version` and `newScheduledAt`. Conflicts return 409. Additional fee is `0.00` EGP. |
+| `POST` | `/consultations/:id/cancel` | Participant | Send current `version` and optional `reason`. Classifies the two-hour window and releases the slot. |
 | `POST` | `/consultations/:id/accept` | Doctor (Verified+Pro) | Accept pending consultation request |
 | `POST` | `/consultations/:id/decline` | Doctor (Verified+Pro) | Decline pending consultation request (triggers refund eligibility) |
 | `POST` | `/consultations/:id/notes` | Doctor (Verified+Pro) | Save consultation notes (`impression`, `followUpInterval`, `notesForPatient`) and mark completed |
 | `POST` | `/consultations/:id/video-token` | Patient / Doctor | Generate telehealth video room token (active 5 min before `scheduledAt`) |
 | `POST` | `/consultations/:id/rating` | Patient | Submit star rating (1–5) + comment for completed consultation |
+
+See the [Phase 08 contract](APPOINTMENTS_MODULE.md) for pagination, statuses, timezone handling, response fields and errors. Acceptance, decline, notes, video tokens and ratings belong to later consultation work.
 
 ## 6. Real-Time Messaging & Notifications
 | Method | Endpoint | Auth / Role | Description |

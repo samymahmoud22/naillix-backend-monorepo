@@ -193,7 +193,7 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | `id` | `UUID` | `PK` | |
 | `patient_id` | `UUID` | `FK -> users.id ON DELETE RESTRICT` | |
 | `doctor_id` | `UUID` | `FK -> users.id ON DELETE RESTRICT` | |
-| `scan_id` | `UUID` | `FK -> nail_scans.id ON DELETE SET NULL, NULL` | Doctor always sees full AI analysis for linked scan |
+| `scan_id` | `UUID` | `FK -> nail_scans.id ON DELETE SET NULL, NULL` | Scan reads require an eligible booked or review relationship. |
 | `type` | `VARCHAR(20)` | `NOT NULL, CHECK (type IN ('video','chat','clinic'))` | |
 | `status` | `VARCHAR(20)` | `DEFAULT 'pending_payment'` | `pending_payment`, `pending`, `scheduled`, `completed`, `canceled`, `declined` |
 | `scheduled_at` | `TIMESTAMPTZ` | `NOT NULL` | |
@@ -202,10 +202,15 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | `fee_egp` | `NUMERIC(10,2)` | `NOT NULL` | |
 | `decline_reason` | `TEXT` | `NULL` | |
 | `canceled_at` | `TIMESTAMPTZ` | `NULL` | |
-| `rescheduled_from_id` | `TIMESTAMPTZ` | `NULL` | Tracks previous `scheduled_at` |
+| `previous_scheduled_at` | `TIMESTAMPTZ` | Nullable | Most recent previous start. The journal retains each move. |
+| `hold_expires_at` | `TIMESTAMPTZ` | Nullable | Deadline for pending payment. |
+| `booking_key`, `request_digest` | `UUID`, `CHAR(64)` | Both present or both null | Unique patient/key supports retries. Legacy rows retain nulls. |
+| `booking_version` | `INTEGER` | Nonnegative, default 0 | Compare-and-update revision. |
+| `cancellation_reason` | `TEXT` | Nullable | Optional participant-supplied cancellation reason. |
 | `video_room_id` | `VARCHAR(120)` | `NULL` | Telehealth room identifier |
 | `created_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | |
-| **Partial Unique Index** | | `UNIQUE (doctor_id, scheduled_at) WHERE status IN ('pending','scheduled')` | Prevents double-booking & reschedule race conditions |
+| **Slot constraints** | | Partial unique doctor/start plus GiST exclusion across the doctor's UTC interval | Cover pending_payment, pending and scheduled records. |
+| **Recovery index** | | (status, hold_expires_at) | Finds expired unpaid holds. |
 
 ### `consultation_notes`
 | Column | Type | Constraints | Notes |

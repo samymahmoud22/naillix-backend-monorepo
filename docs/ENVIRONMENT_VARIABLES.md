@@ -2,6 +2,10 @@
 
 Never commit `.env` files with real secrets. Store templates in `.env.example` and inject production secrets via GitHub Actions / secret manager.
 
+## Appointment hold recovery
+
+`BOOKING_RECOVERY_INTERVAL_MS` controls how often BullMQ reconciles elapsed unpaid holds with PostgreSQL. The default is 15000 milliseconds and the accepted range is 1000–60000. ADR-002 sets the separate patient hold duration at 15 minutes. The worker uses `REDIS_URL` and `DATABASE_URL` in development. Tests require the separate test database and Redis index.
+
 ---
 
 ## 1. Application & Server

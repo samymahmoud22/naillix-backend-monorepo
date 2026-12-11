@@ -528,16 +528,21 @@ describe('Phase 06 — Doctor Verification, Documents, Admin Review & Concurrenc
       .expect(403);
   });
 
-  it('2. executes full Admin review lifecycle: reject -> doc replacement -> resubmit -> concurrent review conflict -> approve -> directory & revocation', async () => {
-    const admin = await createSyntheticAdminAndLogin('10.60.2.1');
-    const patient = await registerVerifyAndLogin('patient', '10.60.2.2', 'Directory Seeker');
-    const doctor = await registerVerifyAndLogin('doctor', '10.60.2.3', 'Dr. Sami Lifecycle');
-    const unsubmittedDoctor = await registerVerifyAndLogin(
-      'doctor',
-      '10.60.2.4',
-      'Dr. Unsubmitted Draft',
-    );
+  type ReviewParticipant = Awaited<ReturnType<typeof registerVerifyAndLogin>>;
+  let admin: ReviewParticipant, patient: ReviewParticipant;
+  let doctor: ReviewParticipant, unsubmittedDoctor: ReviewParticipant;
+  beforeAll(async () => {
+    [admin, patient] = await Promise.all([
+      createSyntheticAdminAndLogin('10.60.2.1'),
+      registerVerifyAndLogin('patient', '10.60.2.2', 'Directory Seeker'),
+    ]);
+    [doctor, unsubmittedDoctor] = await Promise.all([
+      registerVerifyAndLogin('doctor', '10.60.2.3', 'Dr. Sami Lifecycle'),
+      registerVerifyAndLogin('doctor', '10.60.2.4', 'Dr. Unsubmitted Draft'),
+    ]);
+  });
 
+  it('2. executes full Admin review lifecycle: reject -> doc replacement -> resubmit -> concurrent review conflict -> approve -> directory & revocation', async () => {
     // Create Pro plan & attach to doctor so verification alone controls directory visibility
     const planCode = `naillix_pro_p6_${randomUUID().slice(0, 6)}`;
     const plan = await prisma.plan.create({

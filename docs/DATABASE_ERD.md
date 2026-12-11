@@ -104,6 +104,13 @@ erDiagram
         ConsultationType type
         ConsultationStatus status
         timestamptz scheduled_at
+        smallint duration_min
+        timestamptz previous_scheduled_at
+        timestamptz hold_expires_at
+        uuid booking_key
+        string request_digest
+        int booking_version
+        text cancellation_reason
         decimal fee_egp
     }
     plans {

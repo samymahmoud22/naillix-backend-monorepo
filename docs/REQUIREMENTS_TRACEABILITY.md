@@ -1,5 +1,17 @@
 # Requirements Traceability Matrix — Naillix
 
+## Phase 08 implementation evidence
+
+| Screen or requirement | Entry point | Verification |
+| --- | --- | --- |
+| Doctor profile and choose date/time, FR-16 and FR-18 | Existing weekly availability and GET /doctors/:id/slots | Eligibility, DST, day boundaries, occupied slots and UTC display |
+| Confirm clinic/video booking, FR-18 | POST /consultations | Server price, unpaid hold, scan ownership, five-way race, retry and expiry |
+| Appointment lists and details, FR-20..23 | GET /consultations and GET /consultations/:id | Participant scope, doctor history, local today, filters and terminal records |
+| Reschedule/cancel, FR-20 and FR-21 | POST /consultations/:id/reschedule and /cancel | Competing moves, old time on failure, zero additional fee, slot release and audit |
+| Checkout, calls, reminders and refunds | Committed booking journal and payment metadata | Delivery and verified payment transitions depend on later phases and PEND-06 |
+
+The [Phase 08 report](PHASE_08_REPORT.md) identifies the suites and exact counts.
+
 ## Phase 07 implementation evidence
 
 | Requirement | Implementation and evidence | Remaining dependency |

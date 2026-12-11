@@ -583,6 +583,26 @@ describe('Phase 05 — Patients, Doctors & Private Storage (e2e)', () => {
       expect((fetchedAvail.body as { slots: unknown[] }).slots).toHaveLength(3);
     });
 
+    type DirectoryDoctor = Awaited<ReturnType<typeof registerVerifyAndLogin>>;
+    let eligibleDoc1: DirectoryDoctor, eligibleDoc2: DirectoryDoctor;
+    let pendingDoc: DirectoryDoctor,
+      unsubscribedDoc: DirectoryDoctor,
+      suspendedDoc: DirectoryDoctor;
+
+    beforeAll(async () => {
+      [eligibleDoc1, eligibleDoc2] = await Promise.all([
+        registerVerifyAndLogin('doctor', '10.50.3.2', 'Dr. Hana TopRated'),
+        registerVerifyAndLogin('doctor', '10.50.3.3', 'Dr. Tarek BestPrice'),
+      ]);
+    });
+    beforeAll(async () => {
+      [pendingDoc, unsubscribedDoc, suspendedDoc] = await Promise.all([
+        registerVerifyAndLogin('doctor', '10.50.3.4', 'Dr. Pending Hidden'),
+        registerVerifyAndLogin('doctor', '10.50.3.5', 'Dr. NoSub Hidden'),
+        registerVerifyAndLogin('doctor', '10.50.3.6', 'Dr. Suspended Hidden'),
+      ]);
+    });
+
     it('lists ONLY verified, active, Naillix Pro-subscribed doctors, supports filters/sorting, and strips sensitive PII/licenses/IBAN', async () => {
       const patient = await registerVerifyAndLogin('patient', '10.50.3.1', 'Omar Kareem');
 
@@ -603,24 +623,6 @@ describe('Phase 05 — Patients, Doctors & Private Storage (e2e)', () => {
         },
       });
       createdPlanIds.push(plan.id);
-
-      const eligibleDoc1 = await registerVerifyAndLogin('doctor', '10.50.3.2', 'Dr. Hana TopRated');
-      const eligibleDoc2 = await registerVerifyAndLogin(
-        'doctor',
-        '10.50.3.3',
-        'Dr. Tarek BestPrice',
-      );
-      const pendingDoc = await registerVerifyAndLogin('doctor', '10.50.3.4', 'Dr. Pending Hidden');
-      const unsubscribedDoc = await registerVerifyAndLogin(
-        'doctor',
-        '10.50.3.5',
-        'Dr. NoSub Hidden',
-      );
-      const suspendedDoc = await registerVerifyAndLogin(
-        'doctor',
-        '10.50.3.6',
-        'Dr. Suspended Hidden',
-      );
 
       const futureEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
       const now = new Date();

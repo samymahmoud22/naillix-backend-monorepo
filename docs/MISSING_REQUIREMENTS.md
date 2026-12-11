@@ -4,6 +4,12 @@ This audit compares all 5 Figma pages (`page_01`–`page_05`) and distinguishes 
 
 ---
 
+## Phase 08 decisions still required
+
+- PEND-06 covers the financial effect of cancellation inside two hours and the refund approval workflow. The booking journal records the time and actor.
+- Product owners must define the handling of existing visits when the doctor loses eligibility, including reassignment and patient communication. Current participants can view and cancel under their normal permissions.
+- Schedule exceptions, advance-booking limits, change limits and reminder timing need approved requirements before configuration or enforcement. Phase 11 owns trusted payment confirmation, and Phase 14 owns notification delivery.
+
 ## 1. Conflicting Requirements Across Figma Pages (Must Resolve Before Coding)
 
 1. **AI Report Monetization Conflict (Subscription vs. Pay-Per-Report):**

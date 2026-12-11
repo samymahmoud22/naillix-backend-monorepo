@@ -11,9 +11,13 @@ export class ScanAccess extends ReportEntitlements {
   constructor(private readonly db: PrismaService) {
     super();
   }
-  private async subscribed(id: string, plan: 'plus' | 'pro'): Promise<boolean> {
+  private async subscribed(
+    id: string,
+    plan: 'plus' | 'pro',
+    db: Prisma.TransactionClient = this.db,
+  ): Promise<boolean> {
     const now = new Date();
-    return !!(await this.db.subscription.findFirst({
+    return !!(await db.subscription.findFirst({
       where: {
         userId: id,
         planCode: { in: [`naillix_${plan}_monthly`, `naillix_${plan}_yearly`] },
@@ -27,14 +31,18 @@ export class ScanAccess extends ReportEntitlements {
   async canRead(id: string, unlocked: boolean): Promise<boolean> {
     return unlocked || this.subscribed(id, 'plus');
   }
-  async scope(actor: AuthenticatedUser, scanId: string): Promise<Prisma.NailScanWhereInput> {
+  async scope(
+    actor: AuthenticatedUser,
+    scanId: string,
+    db: Prisma.TransactionClient = this.db,
+  ): Promise<Prisma.NailScanWhereInput> {
     if (actor.role === 'patient') return { patientId: actor.id };
     if (
       actor.role === 'doctor' &&
       actor.doctorVerificationStatus === 'verified' &&
-      (await this.subscribed(actor.id, 'pro'))
+      (await this.subscribed(actor.id, 'pro', db))
     ) {
-      const owner = await this.db.nailScan.findUnique({
+      const owner = await db.nailScan.findUnique({
         where: { id: scanId },
         select: { patientId: true },
       });

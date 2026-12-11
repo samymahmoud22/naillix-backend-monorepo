@@ -67,7 +67,7 @@
 ### Phase 08 — Appointments
 - **TASK-08.1:** Implement `/consultations` booking (`video`, `chat`, `clinic`) with atomic slot hold, 15-min BullMQ hold-expiry job, zero-fee `/reschedule` (`409 Conflict` on collision), and `/cancel` (2h policy `[PENDING PEND-06]`).
   - **Deps:** TASK-05.2, TASK-02.2 | **Files:** `apps/api/src/modules/appointments/*`
-  - **Acceptance:** Concurrent booking/reschedule race condition yields exactly 1 success + 1 `409`. | **Tests:** Concurrency integration tests. | **Status:** `TODO`
+  - **Phase 08 status** — Clinic/video booking, hold expiry, participant cancellation and zero-fee rescheduling implemented and tested. Competing moves return one success and one 409. Chat, verified payment confirmation and PEND-06 refund decisions remain open. See the [Phase 08 report](PHASE_08_REPORT.md).
 
 ### Phase 09 — Consultations
 - **TASK-09.1:** Implement doctor `/accept`, `/decline`, `/notes` (impression + follow-up + notes), patient `/rating` (updates `rating_avg`), and `/video-token` (`[PENDING PEND-04]` LiveKit/Agora).

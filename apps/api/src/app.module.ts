@@ -14,6 +14,7 @@ import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { HealthModule } from './modules/health/health.module';
 import { PatientsModule } from './modules/patients/patients.module';
@@ -39,6 +40,7 @@ import { DoctorVerificationModule } from './modules/verification/verification.mo
     UsersModule,
     PatientsModule,
     ScansModule,
+    AppointmentsModule,
     DoctorVerificationModule,
     DoctorsModule,
     HealthModule,

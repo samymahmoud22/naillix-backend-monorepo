@@ -7,6 +7,7 @@ import { ScanWorker } from './scan-worker';
 
 @Module({
   controllers: [ScansController],
+  exports: [ScanAccess],
   providers: [
     ScansService,
     InferenceClient,

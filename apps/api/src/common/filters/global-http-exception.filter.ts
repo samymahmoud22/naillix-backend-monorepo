@@ -39,8 +39,11 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           ? headerReqId
           : 'unknown';
 
-    if (statusCode >= 500 && request.url?.startsWith('/api/v1/scans')) {
-      this.logger.error(`Scan request failed (${statusCode})`);
+    if (
+      statusCode >= 500 &&
+      /^\/api\/v1\/(?:scans|consultations)(?:[/?]|$)/.test(request.url ?? '')
+    ) {
+      this.logger.error(`Private resource request failed (${statusCode})`);
     } else if (statusCode >= 500) {
       this.logger.error(
         `Unhandled exception on ${request.method} ${request.url} [requestId=${requestId}]`,

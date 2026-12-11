@@ -35,6 +35,9 @@ export const REDACTED_LOG_PATHS: string[] = [
   '*.inheritedConditions',
   '*.currentMedications',
   '*.notesForDoctor',
+  '*.reason',
+  '*.reasonForVisit',
+  '*.cancellationReason',
   '*.patientNote',
   '*.symptoms',
   '*.aiRawResponse',
@@ -72,10 +75,14 @@ export const REDACTED_LOG_PATHS: string[] = [
               return reqId;
             },
             serializers: {
-              req: (req: { id?: string; method?: string; url?: string }) =>
-                req.url?.startsWith('/api/v1/scans')
-                  ? { id: req.id, method: req.method, url: '/api/v1/scans' }
-                  : req,
+              req: (req: { id?: string; method?: string; url?: string }) => {
+                const medicalRoute = req.url?.match(/^\/api\/v1\/(scans|consultations)(?:[/?]|$)/);
+                if (medicalRoute)
+                  return { id: req.id, method: req.method, url: '/api/v1/' + medicalRoute[1] };
+                if (/^\/api\/v1\/doctors\/[^/]+\/slots(?:[?]|$)/.test(req.url ?? ''))
+                  return { id: req.id, method: req.method, url: '/api/v1/doctors/:id/slots' };
+                return req;
+              },
             },
             redact: {
               paths: REDACTED_LOG_PATHS,

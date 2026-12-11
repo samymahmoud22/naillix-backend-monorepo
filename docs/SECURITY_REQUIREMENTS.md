@@ -1,5 +1,11 @@
 # Security Requirements — Naillix (Second-Pass Audited)
 
+## Appointment participants and medical data
+
+Booking, moving and cancellation resolve patient and doctor identities from authenticated records. Patient ownership or doctor assignment scopes every appointment query. Doctor eligibility uses the same verification status and current Pro period as the directory. Existing global guards protect the caller. The booking transaction checks the selected provider, including when a patient is the caller.
+
+The server supplies the fee, duration, initial state, hold deadline and participant identities. The whitelist rejects attempts to set protected fields. The scan association verifies ownership and soft-deletion under a database lock. A pending hold grants no clinical access. Cancellation ends the consultation-based scan relationship unless an independent qualifying relationship exists. The Phase 07 PDF and report read checks retain their entitlement and audit requirements. Booking journal metadata omits reasons, scans and financial credentials.
+
 ## Phase 07 medical image access
 
 Requests bind the authenticated patient to the scan and its object keys. An eligible doctor must hold current Pro access, verified credentials and a matching booked consultation for this scan and patient or a recorded review relationship. Administrators have no scan-detail route in this module. Sensitive reads and writes create audit events with actor, action and target identifiers. Full results and PDF use the server entitlement. Image links have bounded lifetimes. Queue messages contain only the scan ID. See [scan access and errors](AI_SCANNING_MODULE.md).

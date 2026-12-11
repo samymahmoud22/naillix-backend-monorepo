@@ -65,6 +65,8 @@ export const envSchema = z
     APPLE_TEAM_ID: optionalNonEmptyString,
     APPLE_JWKS_URL: z.string().url().default('https://appleid.apple.com/auth/keys'),
 
+    BOOKING_RECOVERY_INTERVAL_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+
     // Private S3-Compatible Storage (plus isolated test bucket)
     S3_ENDPOINT: z
       .string()

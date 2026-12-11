@@ -14,6 +14,7 @@ import {
   PermissionAction,
 } from '../../common/policies/authorization-policy.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { currentSubscriptionPeriod } from '../../common/policies/subscription-period';
 import {
   AVATAR_OBJECT_STORAGE_PORT,
   IAvatarObjectStoragePort,
@@ -409,6 +410,7 @@ export class DoctorsService {
     this.validateAvailabilitySlots(dto.slots);
 
     await this.prismaService.executeInTransaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${currentUser.id}::uuid FOR UPDATE`;
       if (dto.timezone !== undefined) {
         await tx.user.update({
           where: { id: currentUser.id },
@@ -647,22 +649,19 @@ export class DoctorsService {
     }
   }
 
-  private buildEligibleDoctorWhere(
-    query: ListDoctorsQueryDto,
-    now: Date,
-  ): Prisma.DoctorProfileWhereInput {
+  buildEligibleDoctorWhere(query: ListDoctorsQueryDto, now: Date): Prisma.DoctorProfileWhereInput {
     const andFilters: Prisma.DoctorProfileWhereInput[] = [
       { verificationStatus: DoctorVerificationStatus.verified },
       {
         user: {
+          role: 'doctor',
           status: UserStatus.active,
           deletedAt: null,
           emailVerifiedAt: { not: null },
           subscriptions: {
             some: {
               planCode: { startsWith: 'naillix_pro' },
-              status: { in: [SubscriptionStatus.active, SubscriptionStatus.canceled] },
-              currentPeriodEnd: { gt: now },
+              ...currentSubscriptionPeriod(now),
             },
           },
         },
