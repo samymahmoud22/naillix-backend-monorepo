@@ -115,6 +115,9 @@ export class AppointmentSummary {
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) holdExpiresAt!: Date | null;
 }
 export class AppointmentDetail extends AppointmentSummary {
+  @ApiProperty({ type: String, nullable: true }) declineReason!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) startedAt!: Date | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) completedAt!: Date | null;
   @ApiProperty({ type: String, format: 'uuid', nullable: true }) scanId!: string | null;
   @ApiProperty({ type: String, nullable: true }) reason!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })

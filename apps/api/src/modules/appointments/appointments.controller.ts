@@ -85,7 +85,7 @@ export class AppointmentsController {
   })
   @ApiOperation({
     summary:
-      'Create an unpaid 15-minute hold at the server fee. Payment confirmation requires a future integration.',
+      'Create an unpaid checkout hold at the server fee. Payment confirmation requires a future integration.',
   })
   async create(
     @CurrentUser() actor: AuthenticatedUser,

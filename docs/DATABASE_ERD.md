@@ -31,6 +31,7 @@ erDiagram
     users ||--o{ consultations : "books_as_patient (RESTRICT)"
     users ||--o{ consultations : "hosts_as_doctor (RESTRICT)"
     nail_scans |o--o{ consultations : "attached_to (SET NULL)"
+    consultations ||--o{ video_admissions : "authorizes (CASCADE)"
     consultations ||--o| consultation_notes : "documented_by (CASCADE)"
     consultations ||--o| consultation_ratings : "rated_by (CASCADE)"
     consultations ||--o| settlement_items : "settled_in (RESTRICT)"
@@ -96,6 +97,13 @@ erDiagram
         ScanReviewStatus review_status
         timestamptz deleted_at
     }
+    video_admissions {
+        string digest PK
+        uuid consultation_id FK
+        uuid participant_id
+        varchar room_sid
+        timestamptz expires_at
+    }
     consultations {
         uuid id PK
         uuid patient_id FK
@@ -110,6 +118,11 @@ erDiagram
         uuid booking_key
         string request_digest
         int booking_version
+        timestamptz started_at
+        timestamptz completed_at
+        varchar video_room_id UK
+        varchar video_room_sid
+        timestamptz video_room_expires_at
         text cancellation_reason
         decimal fee_egp
     }
@@ -124,6 +137,7 @@ erDiagram
     payments {
         uuid id PK
         varchar reference_code UK
+        timestamptz verified_at
         PaymentEntityType entity_type
         uuid entity_id
         decimal amount_egp

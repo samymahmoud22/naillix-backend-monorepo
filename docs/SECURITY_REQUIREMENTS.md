@@ -1,5 +1,9 @@
 # Security Requirements — Naillix (Second-Pass Audited)
 
+## Clinical access and private calls
+
+The doctor must be assigned, verified and currently entitled. The payment ledger must identify the same patient, visit and amount, with timely server verification. Pending-payment bookings cannot grant medical access. Physician notes are final patient-visible records, and reads are audited. The media gateway consumes one credential digest per handshake and restricts private room entry to the two authorized identities. Signed provider observations are deduplicated. See [video controls](VIDEO_CALL_SECURITY.md) and [clinical records](CLINICAL_NOTES_SECURITY.md).
+
 ## Appointment participants and medical data
 
 Booking, moving and cancellation resolve patient and doctor identities from authenticated records. Patient ownership or doctor assignment scopes every appointment query. Doctor eligibility uses the same verification status and current Pro period as the directory. Existing global guards protect the caller. The booking transaction checks the selected provider, including when a patient is the caller.

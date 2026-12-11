@@ -86,8 +86,12 @@ See the [scan module](AI_SCANNING_MODULE.md) for ownership, pagination, error co
 | `POST` | `/consultations/:id/notes` | Doctor (Verified+Pro) | Save consultation notes (`impression`, `followUpInterval`, `notesForPatient`) and mark completed |
 | `POST` | `/consultations/:id/video-token` | Patient / Doctor | Generate telehealth video room token (active 5 min before `scheduledAt`) |
 | `POST` | `/consultations/:id/rating` | Patient | Submit star rating (1–5) + comment for completed consultation |
+| `POST` | `/consultations/:id/start` | Assigned verified Pro doctor | Record the clinical start of a paid scheduled visit |
+| `GET` | `/consultations/:id/notes` | Participant | Read final patient-visible notes under the clinical access policy |
+| `GET` | `/consultations/:id/rating` | Participant | Read consultation rating |
+| `GET` | `/consultations/:id/attendance` | Participant | Ordered observed video arrivals and departures |
 
-See the [Phase 08 contract](APPOINTMENTS_MODULE.md) for pagination, statuses, timezone handling, response fields and errors. Acceptance, decline, notes, video tokens and ratings belong to later consultation work.
+The [booking contract](APPOINTMENTS_MODULE.md) covers history, pagination and revisions. The [consultation contract](CONSULTATIONS_MODULE.md) covers clinic/video care, trusted payment evidence, ownership, DTOs and errors. POST /api/v1/video/webhook verifies signed provider callbacks. POST /api/v1/video/admit consumes signaling credentials. See [callback contracts](VIDEO_CALL_SECURITY.md).
 
 ## 6. Real-Time Messaging & Notifications
 | Method | Endpoint | Auth / Role | Description |

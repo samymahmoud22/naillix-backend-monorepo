@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { ConsultationStatus, ConsultationType } from '@prisma/client';
 
 export const activeStatuses: ConsultationStatus[] = ['pending_payment', 'pending', 'scheduled'];
-export const HOLD_MS = 15 * 60_000;
+
 export type VisitType = 'clinic' | 'video';
 export type BookingEvent =
   | 'appointment.created'

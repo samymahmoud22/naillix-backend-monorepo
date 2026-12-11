@@ -4,7 +4,7 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 
 ## Appointment hold recovery
 
-`BOOKING_RECOVERY_INTERVAL_MS` controls how often BullMQ reconciles elapsed unpaid holds with PostgreSQL. The default is 15000 milliseconds and the accepted range is 1000–60000. ADR-002 sets the separate patient hold duration at 15 minutes. The worker uses `REDIS_URL` and `DATABASE_URL` in development. Tests require the separate test database and Redis index.
+`BOOKING_RECOVERY_INTERVAL_MS` controls how often BullMQ reconciles elapsed unpaid holds with PostgreSQL. The default is 15000 milliseconds and the accepted range is 1000–60000. ADR-002 supplies the 15-minute default for BOOKING_HOLD_MINUTES. The worker uses `REDIS_URL` and `DATABASE_URL` in development. Tests require the separate test database and Redis index.
 
 ---
 
@@ -106,5 +106,9 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 | `EMAIL_FROM_ADDRESS` | No | `noreply@naillix.local` | Verified sender address |
 | `EMAIL_PROVIDER_API_KEY` | Opt. | — | External transactional email API key |
 | `FIREBASE_PROJECT_ID` / `CLIENT_EMAIL` / `PRIVATE_KEY` | Cond. | — | FCM push notification credentials |
-| `VIDEO_PROVIDER` | No | `livekit` | `livekit` or `agora` (`[PENDING]`) |
-| `LIVEKIT_WS_URL` / `API_KEY` / `API_SECRET` | Cond. | — | Telehealth video credentials |
+| `BOOKING_HOLD_MINUTES` | No | 15 | ADR-002 default, 1–1440 minutes for new holds. Existing records use the stored deadline. |
+| `VIDEO_PROVIDER` | No | livekit | LiveKit implementation. Selecting Agora leaves video pending configuration. |
+| `LIVEKIT_API_URL` | Video | — | Private SFU control URL. HTTPS in production. |
+| `VIDEO_TOKEN_TTL_SECONDS` | No | 60 | 5–300 seconds, additionally capped at booked end. |
+| `NAILLIX_API_PORT` | Local video Compose | 3000 | Host API port used by webhooks and admission. |
+| `LIVEKIT_WS_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Video | — | Public gated signaling URL (WSS in production), private service key and secret of at least 32 characters. |

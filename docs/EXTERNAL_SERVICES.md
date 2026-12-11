@@ -15,11 +15,13 @@ All external services required to fulfill the features identified across the 5 F
 - **Integration Requirements:** Server-side Intention/Order creation, client redirect/iframe or wallet push notification, HMAC-SHA512 verified webhook (`POST /payments/paymob/webhook`), idempotent transaction deduplication, and Refund API integration.
 - **Possible Alternatives:** Fawry Pay, Stripe (does not natively support Meeza / Egyptian mobile wallets), Kashier, PayTabs Egypt.
 
-## 2. Telehealth Video SDK (LiveKit or Agora)
-- **Purpose:** Powers the 30-minute Video Consultation room (`Start call`, `Waiting room`, `Connected · 12:48`, `Connection lost`).
+## 2. Telehealth Video SDK
+
+Self-hosted LiveKit is verified for local development. Production selection is tracked under PEND-04. The [provider evaluation and reproducible media test](VIDEO_PROVIDER_INTEGRATION.md) covers SDK compatibility, license, deployment, cost considerations and clinical privacy review.
+- **Purpose:** Powers a private room for the booked video duration (`Start call`, `Waiting room`, `Connected · 12:48`, `Connection lost`).
 - **Free or Paid:** Freemium + Paid usage-based (LiveKit Cloud offers free monthly participant minutes; self-hosted LiveKit is free open-source aside from server/TURN bandwidth; Agora offers 10,000 free minutes/month).
 - **Required Credentials:**
-  - LiveKit: `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_WS_URL`
+  - LiveKit: `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_API_URL`, `LIVEKIT_WS_URL`
   - (Or Agora: `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`)
 - **Integration Requirements:** Backend generates short-lived room tokens (`POST /consultations/:id/video-token`) restricted to the consultation's patient & doctor starting 5 minutes before `scheduled_at`; webhook for participant disconnect/call-end events.
 - **Possible Alternatives:** Agora, Twilio Video, Daily.co, 100ms, or self-hosted LiveKit + Coturn.

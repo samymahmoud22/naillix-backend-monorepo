@@ -81,6 +81,7 @@ python -m uvicorn app.main:app --env-file ../../.env --host 127.0.0.1 --port 800
 - **AI readiness** — `http://localhost:8000/ready`. Real inference requires a verified model bundle, runtime dependencies and a shared service key. See [AI service setup](docs/AI_SERVICE_ARCHITECTURE.md).
 - **Patient scan API** — [Upload, history, permissions and manual testing](docs/AI_SCANNING_MODULE.md). See the [Phase 07 validation report](docs/PHASE_07_REPORT.md).
 - **Clinic and video bookings** — [Appointment API](docs/APPOINTMENTS_MODULE.md), [synthetic walkthrough](docs/BOOKING_FLOW.md) and [Phase 08 test results](docs/PHASE_08_REPORT.md).
+- **Consultation care** — [Clinical API and notes](docs/CONSULTATIONS_MODULE.md), [local two-client media verification](docs/VIDEO_PROVIDER_INTEGRATION.md) and [Phase 09 report](docs/PHASE_09_REPORT.md).
 
 ### 4.4 Run Full Local Infrastructure via Docker Compose
 ```powershell

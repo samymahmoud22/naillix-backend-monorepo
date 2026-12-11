@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { raw } from 'express';
 import { Logger } from 'nestjs-pino';
 import type { EnvConfig } from './common/config/env.validation';
 import { GlobalHttpExceptionFilter } from './common/filters/global-http-exception.filter';
@@ -9,6 +10,7 @@ export function configureApp(app: INestApplication): void {
   const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
 
   app.useLogger(app.get(Logger));
+  app.use('/api/v1/video/webhook', raw({ type: 'application/webhook+json', limit: '64kb' }));
 
   const corsOrigins = configService
     .get('API_CORS_ORIGINS', { infer: true })

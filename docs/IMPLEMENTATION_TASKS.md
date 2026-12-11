@@ -72,7 +72,7 @@
 ### Phase 09 — Consultations
 - **TASK-09.1:** Implement doctor `/accept`, `/decline`, `/notes` (impression + follow-up + notes), patient `/rating` (updates `rating_avg`), and `/video-token` (`[PENDING PEND-04]` LiveKit/Agora).
   - **Deps:** TASK-08.1 | **Files:** `apps/api/src/modules/consultations/*`
-  - **Acceptance:** Video token rejected > 5 min before `scheduled_at`; rating recalculates doctor average atomically. | **Tests:** Consultation state machine E2E tests. | **Status:** `TODO`
+  - **Phase 09 status** — Clinic and video care, immutable final notes, atomic ratings, single-use admission and real two-participant local media verified. PEND-04 remains open for production. Standalone scan-review writes remain with TASK-07.2. See the [Phase 09 report](PHASE_09_REPORT.md).
 
 ### Phase 10 — Chat & WebSockets
 - **TASK-10.1:** Implement REST `/conversations*` + Socket.IO gateway with Redis adapter, JWT handshake, room membership guard, image attachments, read receipts, and presence.

@@ -14,7 +14,7 @@
 }
 ```
 
-4. Check the 201 response for `pending_payment`, a 15-minute hold, version 0, and the doctor's stored clinic fee as an EGP decimal string. Repeat the identical request and key to retrieve the same ID with 200. Another patient attempting the held slot receives 409.
+4. Check the 201 response for `pending_payment`, the configured checkout hold (15 minutes by default), version 0, and the doctor's stored clinic fee as an EGP decimal string. Repeat the identical request and key to retrieve the same ID with 200. Another patient attempting the held slot receives 409.
 5. Read `GET /consultations/:id` and `GET /consultations?timeframe=upcoming` under the same prefix. Repeat the detail request with a different patient token to verify 404. The assigned doctor can see the appointment. Scan details and PDF downloads use the existing guarded scan endpoints.
 6. Look up slots with the new date and the owned `appointmentId`. Post `{"version":0,"newScheduledAt":"<new slot>"}` to `/:id/reschedule` under consultations. Check version 1, the original price and the separate zero additional fee. Check the original start in appointment details.
 7. Post `{"version":1,"reason":"Synthetic cancellation"}` to `/:id/cancel`. Check status `canceled`, the cancellation time, and the freed slot. A duplicate or stale operation returns 409. Repeat with type `video` to verify the separate doctor fee.

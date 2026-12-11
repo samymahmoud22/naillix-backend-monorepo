@@ -124,10 +124,13 @@ export const envSchema = z
     FIREBASE_PROJECT_ID: optionalNonEmptyString,
     FIREBASE_CLIENT_EMAIL: optionalNonEmptyString,
     FIREBASE_PRIVATE_KEY: optionalNonEmptyString,
+    BOOKING_HOLD_MINUTES: z.coerce.number().int().positive().max(1440).default(15),
+    LIVEKIT_API_URL: optionalNonEmptyString,
+    VIDEO_TOKEN_TTL_SECONDS: z.coerce.number().int().min(5).max(300).default(60),
     VIDEO_PROVIDER: z.enum(['livekit', 'agora']).default('livekit'),
     LIVEKIT_WS_URL: optionalNonEmptyString,
     LIVEKIT_API_KEY: optionalNonEmptyString,
-    LIVEKIT_API_SECRET: optionalNonEmptyString,
+    LIVEKIT_API_SECRET: secretMin32Optional,
   })
   .transform((cfg) => ({
     ...cfg,
@@ -135,6 +138,20 @@ export const envSchema = z
   }))
   .superRefine((cfg, ctx) => {
     if (cfg.NODE_ENV === 'production') {
+      if (cfg.LIVEKIT_WS_URL && !cfg.LIVEKIT_WS_URL.startsWith('wss://')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['LIVEKIT_WS_URL'],
+          message: 'Production signaling requires wss',
+        });
+      }
+      if (cfg.LIVEKIT_API_URL && !cfg.LIVEKIT_API_URL.startsWith('https://')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['LIVEKIT_API_URL'],
+          message: 'Production room service requires HTTPS',
+        });
+      }
       const requiredInProd: Array<keyof typeof cfg> = [
         'DATABASE_URL',
         'REDIS_URL',

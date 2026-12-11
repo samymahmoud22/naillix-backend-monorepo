@@ -23,7 +23,8 @@
 | Admin notification toggles (`adminAlerts`) | ❌ (401) | ❌ (403) | ❌ (403) | ❌ (403) | ✅ |
 | Doctor clinical practice (`@RequireVerifiedDoctor` + `@RequireActiveSubscription('naillix_pro')`) | ❌ (401) | ❌ (403) | ❌ (403) | ✅ | ❌ (403) |
 | Cross-user resource access (`AuthorizationPolicyService.assertSelfOrAdmin`) | ❌ (401) | ❌ (403) | ❌ (403) | ❌ (403) | ✅ |
-| Shared consultation/chat participation (`assertParticipant`) | ❌ (401) | ✅ (Assigned) | ❌ | ✅ (Assigned) | ✅ |
+| Generic shared-resource helper (`assertParticipant`) | ❌ (401) | ✅ (Assigned) | ❌ | ✅ (Assigned) | ✅ |
+| Phase 09 clinical notes, rating or room access | ❌ (401) | Own visit, action-specific | ❌ clinical writes/room | Assigned visit, action-specific | ❌ (403) |
 | Platform administration (`@Roles('admin')`) | ❌ (401) | ❌ (403) | ❌ (403) | ❌ (403) | ✅ |
 
 ---

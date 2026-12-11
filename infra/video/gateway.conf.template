@@ -1,0 +1,31 @@
+# Only the authenticated signaling handshake is forwarded. The SFU control API is private.
+map $http_authorization $visit_bearer {
+    default $http_authorization;
+    "" "Bearer $arg_access_token";
+}
+upstream signaling { server livekit:7880; }
+server {
+    listen 8080;
+    access_log off;
+    error_log /dev/null;
+    location = /_admit {
+        internal;
+        proxy_pass http://host.docker.internal:${NAILLIX_API_PORT}/api/v1/video/admit;
+        proxy_method POST;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Authorization $saved_bearer;
+    }
+    location = /rtc {
+        if ($http_upgrade !~* "^websocket$") { return 400; }
+        set $saved_bearer $visit_bearer;
+        auth_request /_admit;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade websocket;
+        proxy_set_header Connection upgrade;
+        proxy_set_header Authorization $saved_bearer;
+        proxy_read_timeout 3600s;
+        proxy_pass http://signaling/rtc?protocol=$arg_protocol&sdk=$arg_sdk&version=$arg_version&auto_subscribe=$arg_auto_subscribe&adaptive_stream=$arg_adaptive_stream;
+    }
+    location / { return 404; }
+}

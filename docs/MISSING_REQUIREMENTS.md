@@ -4,6 +4,10 @@ This audit compares all 5 Figma pages (`page_01`–`page_05`) and distinguishes 
 
 ---
 
+## Phase 09 decisions still required
+
+Production video hosting/vendor approval (PEND-04), region, network/TURN behavior and physical-device validation remain open. The booked end bounds local admission. Product owners must approve overtime, no-show/clinic attendance definitions, clinical note amendments, rating moderation and standalone scan assignments. Phase 11 owns authenticated payment attestation, late-callback reconciliation and refund handling. Historical records require genuine evidence before enabling restricted clinical access.
+
 ## Phase 08 decisions still required
 
 - PEND-06 covers the financial effect of cancellation inside two hours and the refund approval workflow. The booking journal records the time and actor.

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { verifiedPayment } from '../consultations/consultation-policy';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 
@@ -47,6 +48,10 @@ export class ScanAccess extends ReportEntitlements {
         select: { patientId: true },
       });
       if (!owner) return { id: { in: [] } };
+      const paid = await db.$queryRaw<
+        { id: string }[]
+      >`SELECT c.id FROM consultations c JOIN payments p ON ${verifiedPayment}
+       WHERE c.scan_id=${scanId}::uuid AND c.patient_id=${owner.patientId}::uuid AND c.doctor_id=${actor.id}::uuid AND c.status IN ('pending','scheduled','completed')`;
       return {
         patientId: owner.patientId,
         OR: [
@@ -55,7 +60,8 @@ export class ScanAccess extends ReportEntitlements {
               some: {
                 patientId: owner.patientId,
                 doctorId: actor.id,
-                status: { in: ['scheduled', 'completed'] },
+                id: { in: paid.map((c) => c.id) },
+                status: { in: ['pending', 'scheduled', 'completed'] },
               },
             },
           },

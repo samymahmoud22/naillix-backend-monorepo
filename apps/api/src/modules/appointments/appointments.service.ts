@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import type { EnvConfig } from '../../common/config/env.validation';
 import {
   BadRequestException,
   ConflictException,
@@ -17,7 +19,7 @@ import { ScanAccess } from '../scans/scan-access';
 import { BookingCalendar } from './booking-calendar';
 import { BookingExpiry } from './booking-expiry';
 import { expireHold, recordBookingEvent } from './booking-events';
-import { activeStatuses, cancellationWindow, canChange, HOLD_MS } from './booking-policy';
+import { activeStatuses, cancellationWindow, canChange } from './booking-policy';
 import { dayBounds, instant, localDate } from './schedule';
 import {
   AppointmentDetail,
@@ -85,6 +87,7 @@ export class AppointmentsService {
     private readonly expiry: BookingExpiry,
     private readonly auth: AuthorizationPolicyService,
     private readonly scans: ScanAccess,
+    private readonly config: ConfigService<EnvConfig, true>,
   ) {}
   private scope(actor: AuthenticatedUser): Prisma.ConsultationWhereInput {
     this.auth.assertPermission(actor, PermissionAction.CONSULTATION_PARTICIPATE);
@@ -187,7 +190,9 @@ export class AppointmentsService {
           durationMin: p.sessionDurationMin,
           feeEgp: input.type === 'video' ? p.videoFeeEgp : p.clinicFeeEgp,
           status: 'pending_payment',
-          holdExpiresAt: new Date(+now + HOLD_MS),
+          holdExpiresAt: new Date(
+            +now + this.config.get('BOOKING_HOLD_MINUTES', { infer: true }) * 60000,
+          ),
           bookingKey: key,
           requestDigest: digest,
         },
@@ -219,6 +224,9 @@ export class AppointmentsService {
         ...summary(row),
         scanId,
         reason: actor.role === 'patient' ? row.reasonForVisit : null,
+        startedAt: row.startedAt,
+        completedAt: row.completedAt,
+        declineReason: row.declineReason,
         previousScheduledAt: row.previousScheduledAt,
         canceledAt: row.canceledAt,
         cancellationReason: row.cancellationReason,
@@ -286,6 +294,7 @@ export class AppointmentsService {
         data: {
           scheduledAt: dest,
           previousScheduledAt: row.scheduledAt,
+          videoRoomExpiresAt: row.videoRoomSid ? now : undefined,
           bookingVersion: { increment: 1 },
         },
       });
@@ -318,6 +327,7 @@ export class AppointmentsService {
           bookingVersion: { increment: 1 },
           canceledAt: now,
           cancellationReason: input.reason,
+          videoRoomExpiresAt: row.videoRoomSid ? now : undefined,
         },
       });
       if (!changed.count) throw new ConflictException('Appointment changed');

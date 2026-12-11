@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { verifiedTestPayment } from './consultation-fixtures';
 import { Server } from 'node:http';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@prisma/client';
 import request from 'supertest';
 import { BookingExpiry } from '../src/modules/appointments/booking-expiry';
@@ -154,11 +156,28 @@ describe('Clinic and video appointment workflow', () => {
       });
       await db.consultation.deleteMany({ where: { doctorId: { in: ids } } });
       await db.nailScan.deleteMany({ where: { patientId: { in: ids } } });
+      await db.payment.deleteMany({ where: { userId: { in: ids }, provider: 'synthetic' } });
       await db.subscription.deleteMany({ where: { userId: { in: ids } } });
       if (createdPlan) await db.plan.delete({ where: { id: createdPlan } });
       await db.user.deleteMany({ where: { id: { in: ids } } });
     }
     await app?.close();
+  });
+  it('snapshots the configured checkout hold duration when creating a visit', async () => {
+    const config = app.get(ConfigService);
+    const original = config.getOrThrow<number>('BOOKING_HOLD_MINUTES');
+    const start = Date.now();
+    try {
+      config.set('BOOKING_HOLD_MINUTES', 3);
+      const { appointment } = (await create(patients[0], at(22)).expect(201))
+        .body as BookingReceipt;
+      const deadline = +new Date(appointment.holdExpiresAt!);
+      expect(deadline).toBeGreaterThanOrEqual(start + 180000);
+      expect(deadline).toBeLessThanOrEqual(Date.now() + 180000);
+    } finally {
+      config.set('BOOKING_HOLD_MINUTES', original);
+      delete process.env.BOOKING_HOLD_MINUTES;
+    }
   });
   it('uses the participant timezone at midnight for today history', async () => {
     const p = patients[3],
@@ -453,6 +472,7 @@ describe('Clinic and video appointment workflow', () => {
     await get('/scans/' + scan.id, doc).expect(404);
     await get('/scans/' + scan.id + '/pdf', p).expect(403);
     await db.consultation.update({ where: { id: appointment.id }, data: { status: 'scheduled' } });
+    await verifiedTestPayment(db, appointment.id);
     expect((await get(path, doc)).body).toMatchObject({ scanId: scan.id, reason: null });
     await cancel(appointment.id, p).expect(200);
     await get('/scans/' + scan.id, doc).expect(404);

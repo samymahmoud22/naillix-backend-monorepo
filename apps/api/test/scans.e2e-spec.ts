@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { verifiedTestPayment } from './consultation-fixtures';
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { INestApplication } from '@nestjs/common';
@@ -120,6 +121,7 @@ describe('Private scan workflow (synthetic images)', () => {
       for (const image of stored) await app.get(StorageService).deleteObject(image.imageUrl);
       await db.auditLog.deleteMany({ where: { actorId: { in: users } } });
       await db.consultation.deleteMany({ where: { doctorId: { in: users } } });
+      await db.payment.deleteMany({ where: { userId: { in: users }, provider: 'synthetic' } });
       await db.subscription.deleteMany({ where: { userId: { in: users } } });
       if (createdPlan) await db.plan.delete({ where: { id: createdPlan } });
       await db.nailScan.deleteMany({ where: { patientId: { in: users } } });
@@ -243,6 +245,8 @@ describe('Private scan workflow (synthetic images)', () => {
     });
     await get('/' + id, doctor).expect(404);
     await db.consultation.update({ where: { id: consult.id }, data: { status: 'scheduled' } });
+    await get('/' + id, doctor).expect(404);
+    await verifiedTestPayment(db, consult.id);
     expect((await get('/' + id, doctor).expect(200)).body).toMatchObject({ fullAccess: true });
   });
   it('queues multipart creation and reports a safe photo-retake failure', async () => {

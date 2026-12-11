@@ -1,0 +1,34 @@
+# Local-only media validation. Supply fresh server credentials through the environment.
+services:
+  livekit:
+    image: livekit/livekit-server@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        keys:
+          ${LIVEKIT_API_KEY:?set a local service key}: ${LIVEKIT_API_SECRET:?set a random service secret}
+        room:
+          auto_create: false
+        rtc:
+          node_ip: 127.0.0.1
+          tcp_port: 17981
+          udp_port: 17982
+          use_external_ip: false
+        webhook:
+          api_key: ${LIVEKIT_API_KEY}
+          urls:
+            - http://host.docker.internal:${NAILLIX_API_PORT:-3000}/api/v1/video/webhook
+    ports:
+      - "127.0.0.1:17980:7880"
+      - "127.0.0.1:17981:17981"
+      - "127.0.0.1:17982:17982/udp"
+  video-gateway:
+    image: nginx@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
+    depends_on: [livekit]
+    environment:
+      NAILLIX_API_PORT: ${NAILLIX_API_PORT:-3000}
+      NGINX_ENVSUBST_FILTER: ^NAILLIX_API_PORT$
+    volumes:
+      - ./infra/video/gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "127.0.0.1:17984:8080"

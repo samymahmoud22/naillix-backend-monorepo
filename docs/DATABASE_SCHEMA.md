@@ -207,10 +207,16 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | `booking_key`, `request_digest` | `UUID`, `CHAR(64)` | Both present or both null | Unique patient/key supports retries. Legacy rows retain nulls. |
 | `booking_version` | `INTEGER` | Nonnegative, default 0 | Compare-and-update revision. |
 | `cancellation_reason` | `TEXT` | Nullable | Optional participant-supplied cancellation reason. |
-| `video_room_id` | `VARCHAR(120)` | `NULL` | Telehealth room identifier |
+| `started_at`, `completed_at` | TIMESTAMPTZ | Nullable | Actual clinical lifecycle timestamps. |
+| `video_room_id`, `video_room_sid` | VARCHAR(120) | Nullable, unique room name | Active room name and provider instance. |
+| `video_room_expires_at` | TIMESTAMPTZ | Nullable, indexed | Durable room closure deadline. |
 | `created_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | |
 | **Slot constraints** | | Partial unique doctor/start plus GiST exclusion across the doctor's UTC interval | Cover pending_payment, pending and scheduled records. |
 | **Recovery index** | | (status, hold_expires_at) | Finds expired unpaid holds. |
+
+### `video_admissions`
+
+SHA-256 credential digest primary key, consultation UUID foreign key with cascading deletion, authorized participant UUID, provider room instance and indexed expiry. Consumed and expired admissions are deleted. The audit journal retains minimal room and attendance evidence.
 
 ### `consultation_notes`
 | Column | Type | Constraints | Notes |
@@ -306,6 +312,7 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | `provider` | `VARCHAR(30)` | `DEFAULT 'paymob'` | |
 | `paymob_order_id` | `VARCHAR(100)` | `NULL` | |
 | `provider_txn_id` | `VARCHAR(100)` | `UNIQUE, NULL` | Enforces webhook idempotency |
+| `verified_at` | TIMESTAMPTZ | Nullable | Trusted provider confirmation time. Legacy payments retain null until reconciled. |
 | `status` | `VARCHAR(20)` | `NOT NULL` | `pending`, `processing`, `successful`, `failed`, `cancelled`, `refunded` |
 | `refunded_at` | `TIMESTAMPTZ` | `NULL` | |
 | `created_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | |

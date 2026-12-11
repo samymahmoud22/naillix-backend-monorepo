@@ -35,6 +35,9 @@ export const REDACTED_LOG_PATHS: string[] = [
   '*.inheritedConditions',
   '*.currentMedications',
   '*.notesForDoctor',
+  '*.notesForPatient',
+  '*.impression',
+  '*.LIVEKIT_API_SECRET',
   '*.reason',
   '*.reasonForVisit',
   '*.cancellationReason',
@@ -76,7 +79,9 @@ export const REDACTED_LOG_PATHS: string[] = [
             },
             serializers: {
               req: (req: { id?: string; method?: string; url?: string }) => {
-                const medicalRoute = req.url?.match(/^\/api\/v1\/(scans|consultations)(?:[/?]|$)/);
+                const medicalRoute = req.url?.match(
+                  /^\/api\/v1\/(scans|consultations|video)(?:[/?]|$)/,
+                );
                 if (medicalRoute)
                   return { id: req.id, method: req.method, url: '/api/v1/' + medicalRoute[1] };
                 if (/^\/api\/v1\/doctors\/[^/]+\/slots(?:[?]|$)/.test(req.url ?? ''))

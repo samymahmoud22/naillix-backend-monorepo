@@ -486,7 +486,11 @@ model Consultation {
   requestDigest       String?            @map("request_digest") @db.Char(64)
   bookingVersion      Int                @default(0) @map("booking_version")
   cancellationReason  String?            @map("cancellation_reason") @db.Text
-  videoRoomId         String?            @map("video_room_id") @db.VarChar(120)
+  startedAt           DateTime?          @map("started_at") @db.Timestamptz(6)
+  completedAt         DateTime?          @map("completed_at") @db.Timestamptz(6)
+  videoRoomId         String?            @unique @map("video_room_id") @db.VarChar(120)
+  videoRoomSid        String?            @map("video_room_sid") @db.VarChar(120)
+  videoRoomExpiresAt  DateTime?          @map("video_room_expires_at") @db.Timestamptz(6)
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -501,12 +505,27 @@ model Consultation {
   messages       Message[]
   settlementItem SettlementItem?
 
+  videoTickets VideoAdmission[]
+
+  @@index([videoRoomExpiresAt])
   @@unique([patientId, bookingKey])
   @@index([status, holdExpiresAt])
   @@index([doctorId, status, scheduledAt])
   @@index([patientId, status, scheduledAt])
   @@index([scanId])
   @@map("consultations")
+}
+
+model VideoAdmission {
+  digest         String       @id @db.Char(64)
+  consultationId String       @map("consultation_id") @db.Uuid
+  participantId  String       @map("participant_id") @db.Uuid
+  roomSid        String       @map("room_sid") @db.VarChar(120)
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(6)
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("video_admissions")
 }
 
 model ConsultationNote {
@@ -698,6 +717,7 @@ model Payment {
   paymobOrderId       String?           @map("paymob_order_id") @db.VarChar(100)
   providerTxnId       String?           @unique @map("provider_txn_id") @db.VarChar(100)
   providerRefundTxnId String?           @unique @map("provider_refund_txn_id") @db.VarChar(100)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
   status              PaymentStatus
   refundReason        String?           @map("refund_reason") @db.Text
   refundedByAdminId   String?           @map("refunded_by_admin_id") @db.Uuid

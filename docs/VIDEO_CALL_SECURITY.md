@@ -1,0 +1,13 @@
+# Video call access
+
+An authenticated participant asks Nest for a credential using a consultation UUID. The API derives room identity, participant role and timing from the database. It checks the active participant, assigned verified Pro doctor, scheduled video visit and trusted payment evidence. The private room allows two identities, doctor and patient. Grants permit microphone/camera publication and subscription. Recording, room management and data-channel publication have no participant grant.
+
+The public signaling gateway authorizes each upgrade through POST /api/v1/video/admit. The API rechecks eligibility, room instance and expiry, and atomically deletes the stored SHA-256 credential digest. A retry after consumption requires a fresh credential. The gateway forwards only the credential it checked. Keep SFU control and raw signaling reachable only by trusted services. This topology is necessary because self-hosted LiveKit bearer tokens have provider-specific revocation and refresh semantics. [LiveKit access tokens and grants](https://docs.livekit.io/frontends/reference/tokens-grants/)
+
+VIDEO_TOKEN_TTL_SECONDS defaults to 60 and caps at 300. Issuance also caps validity at the end of the visit. Empty rooms expire at the provider. PostgreSQL tracks the room termination deadline for occupied calls. Completion, cancellation or a move makes the old room due for closure. A five-second recovery loop deletes due rooms, cleans expired tickets and retries provider failures. Transport closure can lag the committed change during an outage. Reconnect after a full signaling restart requires fresh admission.
+
+## Provider callbacks
+
+LiveKit sends POST /api/v1/video/webhook with application/webhook+json and its signed Authorization header. Express retains the raw body with a 64 KiB limit. The SDK checks the signature, token expiry and payload digest. The service accepts room_started, room_finished, participant_joined and participant_left for known room instances. It stores the event kind, provider occurrence time and participant role. Unique journal IDs make retries idempotent. Delayed events remain observational and never modify clinical status. [Official webhook contract](https://docs.livekit.io/intro/basics/rooms-participants-tracks/webhooks-events/)
+
+The callback routes implement their own credential checks. The admission callback returns 204 only for an eligible unspent credential. The webhook returns 204 for accepted duplicate or irrelevant signed events, 401 for an invalid signature/body pair and 415 for an unsupported body type. Callback bodies, credentials, user names, medical notes and media tracks are excluded from booking and attendance journals. TLS and a private service network are deployment responsibilities.

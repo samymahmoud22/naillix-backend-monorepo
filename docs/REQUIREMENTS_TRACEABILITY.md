@@ -1,5 +1,16 @@
 # Requirements Traceability Matrix — Naillix
 
+## Phase 09 implementation evidence
+
+| Requirement | Implementation | Evidence |
+| --- | --- | --- |
+| FR-19 paid requests and linked scan access | Accept/decline and guarded scan/PDF routes | Concurrent decisions, unrelated users, missing verification and owner/report restrictions |
+| FR-22 clinic/video consultation and notes | Clinical start, final notes, token issuance and attendance | Clinic completes offline from SFU. Two authorized synthetic clients exchange audio/video through the gateway. |
+| FR-23 ratings | Submit/read rating and doctor aggregate | Simultaneous submissions for two completed visits and a duplicate |
+| FR-17 standalone queue/review/retake | Existing authorized linked reads | Standalone writes belong to TASK-07.2 and remain open |
+
+See the [Phase 09 report](PHASE_09_REPORT.md).
+
 ## Phase 08 implementation evidence
 
 | Screen or requirement | Entry point | Verification |
