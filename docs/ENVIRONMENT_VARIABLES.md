@@ -73,7 +73,14 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 | Variable | Required | Description |
 | :--- | :---: | :--- |
 | `AI_SERVICE_URL` | Yes | Internal FastAPI URL (default `http://localhost:8000`) |
-| `AI_SERVICE_API_KEY` | Prod: Yes | Shared internal service authentication key |
+| `AI_SERVICE_API_KEY` | Required for inference | Same private value in Nest and FastAPI. |
+| `AI_MODEL_MODE` | No | real by default. mock requires an explicit test or development Python runtime. |
+| `AI_MODEL_DIR` | Real mode | Trusted read-only release directory on the host or mount source for the Compose model overlay. |
+| `AI_FOCUS_MIN_VARIANCE` | No | Optional approved focus cutoff. Empty disables the numerical gate. |
+| `SCAN_CLIENT_POLICY` | No | Server-selected mobile (default) or web. |
+| `S3_SERVICE_ENDPOINT` | Compose API | Storage endpoint resolvable by the container and clients using signed image links. |
+| `SCAN_JOB_ATTEMPTS` | No | 1 through 8, default 3. |
+| `SCAN_JOB_TIMEOUT_MS` | No | Total per-attempt deadline, default 120000. |
 | `AI_SERVICE_TIMEOUT_MS` | No | Request timeout (default `15000`) |
 | `SCAN_MAX_PHOTOS_MOBILE` | No | Configurable limit (`3` per Figma mobile) |
 | `SCAN_MAX_PHOTOS_WEB` | No | Configurable limit (`10` per Figma web, `[PENDING]` unification) |

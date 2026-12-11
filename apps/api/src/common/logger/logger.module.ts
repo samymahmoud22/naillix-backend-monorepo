@@ -35,6 +35,9 @@ export const REDACTED_LOG_PATHS: string[] = [
   '*.inheritedConditions',
   '*.currentMedications',
   '*.notesForDoctor',
+  '*.patientNote',
+  '*.symptoms',
+  '*.aiRawResponse',
 ];
 
 @Module({
@@ -46,6 +49,14 @@ export const REDACTED_LOG_PATHS: string[] = [
         const isJest = Boolean(process.env.JEST_WORKER_ID);
         const isTest = nodeEnv === 'test' || isJest;
         const isDev = nodeEnv === 'development' && !isJest;
+        let prettyTarget: string | undefined;
+        if (isDev) {
+          try {
+            prettyTarget = require.resolve('pino-pretty');
+          } catch {
+            // The runtime image ships the JSON logger and omits development dependencies.
+          }
+        }
 
         return {
           forRoutes: ['{*path}'],
@@ -60,13 +71,19 @@ export const REDACTED_LOG_PATHS: string[] = [
               res.setHeader('X-Request-Id', reqId);
               return reqId;
             },
+            serializers: {
+              req: (req: { id?: string; method?: string; url?: string }) =>
+                req.url?.startsWith('/api/v1/scans')
+                  ? { id: req.id, method: req.method, url: '/api/v1/scans' }
+                  : req,
+            },
             redact: {
               paths: REDACTED_LOG_PATHS,
               censor: '[REDACTED]',
             },
-            transport: isDev
+            transport: prettyTarget
               ? {
-                  target: 'pino-pretty',
+                  target: prettyTarget,
                   options: {
                     singleLine: true,
                     colorize: true,

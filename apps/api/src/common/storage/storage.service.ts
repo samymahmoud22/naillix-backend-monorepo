@@ -443,6 +443,9 @@ export class StorageService implements OnModuleInit {
     }
 
     const sanitized = await this.sanitizeAndStripMetadata(params.buffer, detectedMime);
+    if (params.folder === 'scans' && sanitized.buffer.length > maxSizeBytes) {
+      throw new BadRequestException('Sanitized image exceeds size limit');
+    }
     const ext =
       detectedMime === 'image/jpeg' ? 'jpg' : detectedMime === 'image/png' ? 'png' : 'webp';
     const storageKey = `${params.folder}/${params.userId}/${randomUUID()}.${ext}`;
@@ -559,6 +562,22 @@ export class StorageService implements OnModuleInit {
       expiresInSec: ttlSec,
       storageKey,
     };
+  }
+
+  async readScanImage(key: string, owner: string, signal: AbortSignal): Promise<Uint8Array> {
+    this.validateObjectKeySyntax(key, 'scans');
+    this.assertKeyOwnedByUser(key, owner);
+    const object = await this.requireClient().send(
+      new GetObjectCommand({ Bucket: this.requireBucket(), Key: key }),
+      { abortSignal: signal },
+    );
+    if (!object.Body || !object.ContentLength || object.ContentLength > DEFAULT_MAX_FILE_BYTES) {
+      object.Body?.transformToWebStream()
+        .cancel()
+        .catch(() => undefined);
+      throw new BadRequestException('Invalid private scan image');
+    }
+    return object.Body.transformToByteArray();
   }
 
   async objectExists(storageKey: string): Promise<boolean> {

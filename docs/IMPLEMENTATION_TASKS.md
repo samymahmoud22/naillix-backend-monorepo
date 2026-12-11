@@ -57,12 +57,12 @@
   - **Acceptance:** Invalid MIME types/magic bytes/active-JS PDFs rejected (`400`); docs stored privately; concurrent admin reviews yield 1 `200` + 1 `409`; verification revocation removes directory & guard access immediately; E2E suites repeatable back-to-back via `clearTestRateLimitKeys`. | **Tests:** `verification-state.policy.spec.ts`, `storage.service.spec.ts`, `storage.int-spec.ts`, `verification.e2e-spec.ts`. | **Status:** `DONE`
 
 ### Phase 07 — AI Scanning
-- **TASK-07.1:** Implement Python FastAPI Quality Gate + Inference endpoint (`[PENDING PEND-07]` final model weights) returning status, confidence, findings, recommendations, and medical disclaimer.
+- **TASK-07.1:** Implement Python FastAPI quality gating and inference with release metadata, screening scores and a medical disclaimer. Clinical interpretation remains under PEND-07.
   - **Deps:** TASK-01.2 | **Files:** `apps/ai-service/app/quality_gate.py`, `apps/ai-service/app/inference.py`, `apps/ai-service/app/schemas.py`
-  - **Acceptance:** Blurry synthetic image fails quality gate cleanly; valid image returns structured JSON. | **Tests:** FastAPI pytest suite. | **Status:** `TODO`
+  - **Status** — Real border95 adapter and technical quality gate implemented. PEND-07 remains open for calibrated capture quality, uncertainty and clinical interpretation. See [model integration](AI_MODEL_INTEGRATION.md).
 - **TASK-07.2:** Implement NestJS `/scans` endpoints (multi-photo `[PENDING PEND-03]`, symptoms, genetic flag, history filters, entitlement check `[PENDING PEND-01]`, PDF export) and `/doctors/me/scans/*` (pending queue, clinical review, 5-reason photo retake request).
   - **Deps:** TASK-05.1, TASK-07.1 | **Files:** `apps/api/src/modules/scans/*`, `apps/api/src/modules/scan-reviews/*`
-  - **Acceptance:** Scans saved, filtered, reviewed, and PDF downloaded cleanly. | **Tests:** Scan lifecycle E2E tests. | **Status:** `TODO`
+  - **Status** — Patient workflow, asynchronous inference, linked-doctor read access, entitlements and authorized PDF implemented. Review assignment, clinical submissions and retake messaging deferred under the Phase 07 request. PEND-01 and PEND-03 remain product decisions.
 
 ### Phase 08 — Appointments
 - **TASK-08.1:** Implement `/consultations` booking (`video`, `chat`, `clinic`) with atomic slot hold, 15-min BullMQ hold-expiry job, zero-fee `/reschedule` (`409 Conflict` on collision), and `/cancel` (2h policy `[PENDING PEND-06]`).

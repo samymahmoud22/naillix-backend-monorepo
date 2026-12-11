@@ -1,0 +1,12 @@
+services:
+  ai-service:
+    build:
+      args:
+        AI_REQUIREMENTS: requirements-model.txt
+    volumes:
+      - type: bind
+        source: ${AI_MODEL_DIR:?Set AI_MODEL_DIR to the verified model directory}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

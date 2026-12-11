@@ -1,5 +1,15 @@
 # Requirements Traceability Matrix — Naillix
 
+## Phase 07 implementation evidence
+
+| Requirement | Implementation and evidence | Remaining dependency |
+| --- | --- | --- |
+| FR-09, upload flow | ScansController and private StorageService. Scan E2E covers mobile/web limits, ownership and concurrent uploads. | Unified client policy under PEND-03 |
+| FR-10, capture quality | Sharp sanitization and FastAPI decode/quality gate. Pytest covers corrupt, oversized, flat and low-focus synthetic images. | Approved focus/lighting/framing policies |
+| FR-11 and FR-12, screening and report | Verified border95 adapter, BullMQ worker, per-image output, version, preview and entitlement-protected PDF. | Clinical calibration, triage mapping and final PEND-01 monetization |
+| FR-13, history | Search, filters, pagination, scoped details and soft deletion. | Attaching a scan to a new consultation belongs to the booking workflow |
+| FR-17, clinical review | Only authorized reads of existing linked records. | Assignment, review submission and retake messaging deferred |
+
 Maps every screen group across all 5 Figma pages to Functional Requirements and Backend API Endpoints.
 
 | Figma Source (Page / Section) | Screen(s) | Req ID | Backend API Endpoint(s) | DB Table(s) |

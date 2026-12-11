@@ -3,14 +3,14 @@ FROM node:22-alpine AS builder
 
 WORKDIR /workspace
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY apps/api/package.json ./apps/api/package.json
 
-RUN npm install
+RUN npm ci
 
 COPY apps/api ./apps/api
 
-RUN npm run build --workspace=@naillix/api && \
+RUN npm run prisma:generate && npm run build --workspace=@naillix/api && \
     npm prune --omit=dev
 
 # Stage 2: Minimal non-root runtime

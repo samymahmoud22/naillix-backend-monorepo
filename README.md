@@ -14,7 +14,7 @@ Backend monorepo for **Naillix** — a nail-health platform connecting **Patient
 | **AI Inference Service** | Python 3.12+ + FastAPI (`apps/ai-service`) |
 | **Database & ORM** | PostgreSQL 16 + Prisma ORM 6 (27 models, partial indexes, ACID tx) |
 | **Authentication & Security** | Argon2id, HS256 JWT + Refresh Token Rotation, Email OTP (Mailpit), RS256 OAuth JWKS, Deny-by-Default RBAC |
-| **Cache, Rate Limits & Jobs** | Redis 7 (`ioredis`) + Socket.IO + BullMQ *(Phases 08–14)* |
+| **Cache, Rate Limits & Jobs** | Redis 7 and BullMQ for asynchronous nail scans |
 | **Object Storage** | Private S3-compatible bucket (MinIO in local dev / AWS S3 or Cloudflare R2 in prod) |
 | **Payments** | Paymob (Bank Card, Mobile Wallets, Kiosk/Installments) *(Phase 11)* |
 | **Notifications** | Firebase Cloud Messaging (FCM) + Transactional Email (Mailpit in local dev) |
@@ -28,7 +28,7 @@ Backend monorepo for **Naillix** — a nail-health platform connecting **Patient
 backend/
 ├── apps/
 │   ├── api/                 # NestJS Modular Monolith (/api/v1)
-│   └── ai-service/          # Python FastAPI AI Inference Service (/health, /infer)
+│   └── ai-service/          # Private Python FastAPI inference service
 ├── docs/                    # 19+ Architecture, Schema, API, Security & Phase reports
 ├── scripts/                 # Developer utility scripts (Figma extraction)
 ├── docker-compose.yml       # Local dev stack (Postgres 16, Redis 7, MinIO, Mailpit, AI, API)
@@ -74,11 +74,12 @@ npm run start:dev
 cd apps/ai-service
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+pip install -r requirements-model.txt
+python -m uvicorn app.main:app --env-file ../../.env --host 127.0.0.1 --port 8000
 ```
 - **AI Health Endpoint:** `http://localhost:8000/health`
-- **AI OpenAPI UI:** `http://localhost:8000/docs`
+- **AI readiness** — `http://localhost:8000/ready`. Real inference requires a verified model bundle, runtime dependencies and a shared service key. See [AI service setup](docs/AI_SERVICE_ARCHITECTURE.md).
+- **Patient scan API** — [Upload, history, permissions and manual testing](docs/AI_SCANNING_MODULE.md). See the [Phase 07 validation report](docs/PHASE_07_REPORT.md).
 
 ### 4.4 Run Full Local Infrastructure via Docker Compose
 ```powershell

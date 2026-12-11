@@ -7,8 +7,9 @@ WORKDIR /app
 
 RUN groupadd --system naillix && useradd --system --gid naillix naillix
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+ARG AI_REQUIREMENTS=requirements.txt
+COPY requirements*.txt ./
+RUN pip install --no-cache-dir -r "$AI_REQUIREMENTS"
 
 COPY app ./app
 

@@ -1,5 +1,9 @@
 # Security Requirements — Naillix (Second-Pass Audited)
 
+## Phase 07 medical image access
+
+Requests bind the authenticated patient to the scan and its object keys. An eligible doctor must hold current Pro access, verified credentials and a matching booked consultation for this scan and patient or a recorded review relationship. Administrators have no scan-detail route in this module. Sensitive reads and writes create audit events with actor, action and target identifiers. Full results and PDF use the server entitlement. Image links have bounded lifetimes. Queue messages contain only the scan ID. See [scan access and errors](AI_SCANNING_MODULE.md).
+
 ## 1. Authentication, OAuth & Session Security
 - **Password Hashing:** Argon2id (`memoryCost >= 64MB`, `timeCost >= 3`) with `password_history` enforcement so reset/changed passwords cannot reuse previous passwords.
 - **OTP Hardening:** 6-digit OTPs hashed in `otp_codes`, 10-minute TTL, max 5 failed attempts per code, rate-limited resend cooldown (e.g., 60s).

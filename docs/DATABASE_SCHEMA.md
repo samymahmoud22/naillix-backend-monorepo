@@ -149,11 +149,15 @@ Recommended RDBMS: **PostgreSQL 16+** (`pgcrypto` / `gen_random_uuid()`, `JSONB`
 | `symptoms` | `JSONB` | `DEFAULT '[]'` | `["pain","discoloration","swelling","itching","cracking","other"]` |
 | `genetic_diagnosis_flag` | `VARCHAR(20)` | `DEFAULT 'not_sure'` | `yes`, `no`, `not_sure` |
 | `patient_note` | `TEXT` | `NULL` | |
-| `ai_status` | `VARCHAR(30)` | `NOT NULL` | `healthy`, `monitor`, `see_a_doctor`, `failed` |
+| `ai_status` | AiScanStatus | nullable | Existing clinical categories and technical failure. New screening has no approved triage mapping. |
+| `processing_state` | ScanProcessingState | required | draft, queued, processing, completed or failed. Existing result rows retain completed or failed. |
+| `attempt`, `lease_until` | integer, timestamptz | nonnegative attempts, lease present only during processing | Fenced recovery and bounded retries. |
+| `submission_key`, `image_limit` | UUID, smallint | unique per patient when present, limit 1 through 10 | Durable deduplication and original client policy. |
+| `processed_at`, `failure_code` | timestamptz, varchar(32) | nullable | Completion timestamp and patient-safe failure. |
 | `ai_confidence` | `NUMERIC(5,2)` | `NULL` | e.g., `86.00` |
 | `ai_findings` | `JSONB` | `DEFAULT '[]'` | Detected conditions + match %, recommendations, care plan |
-| `ai_raw_response` | `JSONB` | `NULL` | |
-| `is_report_unlocked` | `BOOLEAN` | `DEFAULT FALSE` | True if 149 EGP paid OR covered by `Naillix Plus` |
+| `ai_raw_response` | `JSONB` | `NULL` | One validated release-specific result per image in a single report. |
+| `is_report_unlocked` | `BOOLEAN` | `DEFAULT FALSE` | Persisted per-report entitlement. Plus access is evaluated against the current subscription. |
 | `review_status` | `VARCHAR(30)` | `DEFAULT 'pending'` | `pending`, `reviewed`, `retake_requested` |
 | `created_at` | `TIMESTAMPTZ` | `DEFAULT NOW()` | |
 

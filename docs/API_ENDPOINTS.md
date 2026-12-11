@@ -40,11 +40,15 @@ Base URL: `/api/v1`
 ## 3. AI Nail Scans & Reports
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/scans` | Patient | Upload 1–3 (mobile) or 1–10 (web) nail photos + symptoms + genetic flag + note; runs quality gate & AI inference |
+| `POST` | `/scans` | Patient | UUID Idempotency-Key required. JSON creates a draft. Multipart with images queues an atomic submission. Returns 201. |
+| `POST` | `/scans/:id/images` | Owner | Append repeated multipart images to a draft under its stored limit. Returns 201. |
+| `POST` | `/scans/:id/submit` | Owner | Submit a nonempty draft. Returns 202. Poll the details endpoint. |
 | `GET` | `/scans` | Patient | List/search scans (`status=healthy|monitor|see_a_doctor|reviewed|pending`, `q=`) |
 | `GET` | `/scans/:id` | Patient / Linked Doctor | Get scan details, photos (pre-signed URLs), AI preview or full report, and doctor review |
-| `GET` | `/scans/:id/pdf` | Patient | Download full AI scan report as PDF (requires `Naillix Plus` or 149 EGP report unlock) |
-| `DELETE` | `/scans/:id` | Patient | Delete scan from patient history |
+| `GET` | `/scans/:id/pdf` | Owner | PDF of a completed real screening with a current Plus entitlement or a stored per-report unlock. |
+| `DELETE` | `/scans/:id` | Owner | Soft-delete from history and stop future processing. Returns 204. |
+
+See the [scan module](AI_SCANNING_MODULE.md) for ownership, pagination, error codes and examples. The [internal inference API](AI_SERVICE_ARCHITECTURE.md) runs on the private service.
 
 ## 4. Doctors Directory, Profile, Availability & Scan Reviews *(Directory, Self-Profile, Avatar & Availability Implemented — Phase 05)*
 | Method | Endpoint | Auth / Role | Description |

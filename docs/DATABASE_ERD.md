@@ -87,6 +87,10 @@ erDiagram
         uuid id PK
         uuid patient_id FK
         AiScanStatus ai_status
+        ScanProcessingState processing_state
+        uuid submission_key
+        int attempt
+        timestamptz lease_until
         decimal ai_confidence
         boolean is_report_unlocked
         ScanReviewStatus review_status

@@ -73,7 +73,14 @@ services:
     container_name: naillix-ai-service
     restart: unless-stopped
     ports:
-      - "${AI_SERVICE_PORT:-8000}:8000"
+      - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY}
+      AI_MODEL_MODE: ${AI_MODEL_MODE:-real}
+      AI_MODEL_DIR: /models
+      AI_FOCUS_MIN_VARIANCE: ${AI_FOCUS_MIN_VARIANCE:-}
+      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-15000}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 15s
@@ -103,12 +110,23 @@ services:
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
       DATABASE_URL: postgresql://${POSTGRES_USER:-naillix_dev}:${POSTGRES_PASSWORD:-change_me_local_postgres_password}@postgres:5432/${POSTGRES_DB:-naillix_dev}?schema=public
       REDIS_URL: redis://redis:6379
-      S3_ENDPOINT: http://minio:9000
+      S3_ENDPOINT: ${S3_SERVICE_ENDPOINT:-http://minio:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-naillix-private-media}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-change_me_local_minio_user}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-change_me_local_minio_password}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+      SMTP_HOST: mailpit
       AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY}
+      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-15000}
+      SCAN_CLIENT_POLICY: ${SCAN_CLIENT_POLICY:-mobile}
+      SCAN_JOB_ATTEMPTS: ${SCAN_JOB_ATTEMPTS:-3}
+      SCAN_JOB_TIMEOUT_MS: ${SCAN_JOB_TIMEOUT_MS:-120000}
+      SCAN_MAX_PHOTOS_MOBILE: ${SCAN_MAX_PHOTOS_MOBILE:-3}
+      SCAN_MAX_PHOTOS_WEB: ${SCAN_MAX_PHOTOS_WEB:-10}
     ports:
       - "${PORT:-3000}:3000"
 

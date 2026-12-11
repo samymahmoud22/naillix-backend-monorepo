@@ -77,6 +77,14 @@ enum GeneticDiagnosisFlag {
   not_sure
 }
 
+enum ScanProcessingState {
+  draft
+  queued
+  processing
+  completed
+  failed
+}
+
 enum AiScanStatus {
   healthy
   monitor
@@ -392,7 +400,14 @@ model NailScan {
   symptoms             Json                 @default("[]")
   geneticDiagnosisFlag GeneticDiagnosisFlag @default(not_sure) @map("genetic_diagnosis_flag")
   patientNote          String?              @map("patient_note") @db.Text
-  aiStatus             AiScanStatus         @map("ai_status")
+  aiStatus             AiScanStatus?        @map("ai_status")
+  processingState      ScanProcessingState  @default(completed) @map("processing_state")
+  attempt              Int                  @default(0)
+  leaseUntil           DateTime?            @map("lease_until") @db.Timestamptz(6)
+  imageLimit           Int                  @default(3) @map("image_limit") @db.SmallInt
+  submissionKey        String?              @map("submission_key") @db.Uuid
+  processedAt          DateTime?            @map("processed_at") @db.Timestamptz(6)
+  failureCode          String?              @map("failure_code") @db.VarChar(32)
   aiConfidence         Decimal?             @map("ai_confidence") @db.Decimal(5, 2)
   aiFindings           Json                 @default("[]") @map("ai_findings")
   aiRawResponse        Json?                @map("ai_raw_response")
@@ -410,6 +425,8 @@ model NailScan {
 
   @@index([patientId, createdAt(sort: Desc)])
   @@index([aiStatus, reviewStatus])
+  @@unique([patientId, submissionKey])
+  @@index([processingState, leaseUntil, id])
   @@index([deletedAt])
   @@map("nail_scans")
 }

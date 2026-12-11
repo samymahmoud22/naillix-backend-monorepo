@@ -15,6 +15,23 @@ export class HealthService {
     private readonly storageService: StorageService,
   ) {}
 
+  private async aiReadiness(): Promise<string> {
+    const url = this.configService.get('AI_SERVICE_URL', { infer: true });
+    if (!url) return 'not_configured';
+    try {
+      const response = await fetch(new URL('/ready', url), {
+        signal: AbortSignal.timeout(1000),
+        redirect: 'error',
+      });
+      const info = (await response.json()) as { status?: string };
+      if (response.ok && (info.status === 'ready' || info.status === 'simulation'))
+        return info.status;
+      return info.status === 'BLOCKED_MODEL_REQUIRED' ? info.status : 'down';
+    } catch {
+      return 'down';
+    }
+  }
+
   getLiveness(): LivenessResponseDto {
     return {
       status: 'ok',
@@ -60,7 +77,7 @@ export class HealthService {
         ...(verbose && storageHealth.latencyMs !== undefined
           ? { storageLatencyMs: storageHealth.latencyMs }
           : {}),
-        aiService: 'pending_phase_07',
+        aiService: await this.aiReadiness(),
       },
       timestamp: new Date().toISOString(),
     };

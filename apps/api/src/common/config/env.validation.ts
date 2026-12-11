@@ -96,8 +96,11 @@ export const envSchema = z
     AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
     AI_SERVICE_API_KEY: optionalNonEmptyString,
     AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(15000),
-    SCAN_MAX_PHOTOS_MOBILE: z.coerce.number().int().min(1).max(10).default(3),
-    SCAN_MAX_PHOTOS_WEB: z.coerce.number().int().min(1).max(20).default(10),
+    SCAN_CLIENT_POLICY: z.enum(['mobile', 'web']).default('mobile'),
+    SCAN_MAX_PHOTOS_MOBILE: z.coerce.number().int().min(1).max(3).default(3),
+    SCAN_MAX_PHOTOS_WEB: z.coerce.number().int().min(1).max(10).default(10),
+    SCAN_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(8).default(3),
+    SCAN_JOB_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
 
     // Paymob
     PAYMOB_API_KEY: optionalNonEmptyString,

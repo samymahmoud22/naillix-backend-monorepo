@@ -17,6 +17,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { HealthModule } from './modules/health/health.module';
 import { PatientsModule } from './modules/patients/patients.module';
+import { ScansModule } from './modules/scans/scans.module';
 import { UsersModule } from './modules/users/users.module';
 import { DoctorVerificationModule } from './modules/verification/verification.module';
 
@@ -37,6 +38,7 @@ import { DoctorVerificationModule } from './modules/verification/verification.mo
     AuthModule,
     UsersModule,
     PatientsModule,
+    ScansModule,
     DoctorVerificationModule,
     DoctorsModule,
     HealthModule,
