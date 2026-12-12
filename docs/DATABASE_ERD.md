@@ -189,3 +189,17 @@ Implemented via versioned SQL migration (`0002_constraints_and_partial_indexes`)
 - **Cascade on Ephemeral Auth/Profile Sub-Records (`ON DELETE CASCADE`):** `oauth_accounts`, `otp_codes`, `refresh_tokens`, `password_history`, `patient_profiles`, `doctor_profiles`, `doctor_documents`, `doctor_availability`, `scan_images`, `consultation_notes`, `consultation_ratings`, `messages`, `notifications`, `notification_preferences`, `payment_methods`, `settlement_items` (when parent settlement deleted).
 - **Restrict on Financial & Clinical Ledgers (`ON DELETE RESTRICT`):** `nail_scans.patient_id`, `scan_reviews.doctor_id`, `consultations.patient_id`, `consultations.doctor_id`, `subscriptions.user_id`, `payments.user_id`, `invoices.payment_id`, `invoices.user_id`, `settlements.doctor_id`, `settlement_items.consultation_id`, `settlement_items.payment_id`.
 - **Soft-Deletion Support:** `users.deleted_at` (`status = 'deleted'`) and `nail_scans.deleted_at` preserve clinical/payment referential integrity without implementing unconfirmed auto-purge retention windows (`[PENDING PEND-08]`).
+
+## Phase 10 chat relations
+
+```mermaid
+erDiagram
+    USERS ||--o{ CONVERSATIONS : patient
+    USERS ||--o{ CONVERSATIONS : doctor
+    CONVERSATIONS ||--o{ MESSAGES : orders
+    USERS ||--o{ MESSAGES : sends
+    CONSULTATIONS o|--o{ MESSAGES : authorizes
+    MESSAGES ||--o{ CHAT_EVENTS : records
+```
+
+A staging row in `chat_uploads` exists before a message owns the object. Committing the message consumes that independent row. The thread remains unique per patient/doctor pair.

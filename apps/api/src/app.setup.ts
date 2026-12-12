@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { raw } from 'express';
+import { ChatTransport, ChatIoAdapter } from './modules/chat/chat-transport';
+import { raw, type NextFunction, type Request, type Response } from 'express';
 import { Logger } from 'nestjs-pino';
 import type { EnvConfig } from './common/config/env.validation';
 import { GlobalHttpExceptionFilter } from './common/filters/global-http-exception.filter';
@@ -9,7 +10,12 @@ import { setupSwagger } from './common/swagger/swagger.setup';
 export function configureApp(app: INestApplication): void {
   const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
 
+  app.useWebSocketAdapter(new ChatIoAdapter(app, app.get(ChatTransport)));
   app.useLogger(app.get(Logger));
+  app.use('/api/v1/conversations', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
   app.use('/api/v1/video/webhook', raw({ type: 'application/webhook+json', limit: '64kb' }));
 
   const corsOrigins = configService

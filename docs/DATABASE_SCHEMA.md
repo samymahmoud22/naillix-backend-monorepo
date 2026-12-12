@@ -335,3 +335,10 @@ SHA-256 credential digest primary key, consultation UUID foreign key with cascad
 ### `audit_logs`
 - `id (PK)`, `actor_id (UUID)`, `actor_role`, `action` (`doctor.approved`, `payment.refunded`, `account.deleted`, etc.), `target_type`, `target_id`, `metadata (JSONB)`, `ip_address`, `created_at`.
 
+## Phase 10 chat persistence
+
+Migration `20261212130000_secure_chat` adds `conversations.last_sequence`, and `messages.sequence, client_message_id, request_digest, delivered_at, read_at`. Existing pair uniqueness, sender/consultation foreign keys and read flags remain. Within each thread existing rows are numbered by creation time and UUID. Legacy receipt times and retry keys remain unknown. Unique indexes cover (conversation, sequence) and (conversation, sender, client ID). Current membership is checked against the trusted pair and care evidence at query/write time.
+
+`chat_events` stores one row per (message_id, kind), recipient ID and creation time. `chat_uploads` stores a private object key and indexed lease expiry. The transaction that adopts an object deletes its lease. Neither table adds public attachment URLs. See [delivery semantics](MESSAGE_DELIVERY_FLOW.md).
+
+Migration `20261212131500_chat_membership` validates historical sender membership, rejects direct writes from nonparticipants and prevents moving a thread's clinical history to another patient/doctor pair.

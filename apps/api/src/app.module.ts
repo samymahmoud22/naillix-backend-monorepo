@@ -13,6 +13,7 @@ import { AuthorizationPolicyModule } from './common/policies/authorization-polic
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
+import { ChatModule } from './modules/chat/chat.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { ConsultationsModule } from './modules/consultations/consultations.module';
@@ -43,6 +44,7 @@ import { DoctorVerificationModule } from './modules/verification/verification.mo
     ScansModule,
     AppointmentsModule,
     ConsultationsModule,
+    ChatModule,
     DoctorVerificationModule,
     DoctorsModule,
     HealthModule,

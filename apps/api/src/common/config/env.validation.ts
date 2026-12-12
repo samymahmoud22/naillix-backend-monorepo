@@ -25,6 +25,19 @@ export const envSchema = z
     APP_TIMEZONE: z.string().min(1).default('Africa/Cairo'),
     SWAGGER_ENABLED: booleanFromEnv.optional(),
 
+    CHAT_FOLLOWUP_MINUTES: z.coerce.number().int().min(0).max(10080).default(0),
+    CHAT_PRESENCE_SECONDS: z.coerce.number().int().min(10).max(300).default(45),
+    CHAT_CONNECT_PER_MIN: z.coerce.number().int().positive().max(10000).default(60),
+    CHAT_JOIN_PER_MIN: z.coerce.number().int().positive().max(1000).default(40),
+    CHAT_SEND_PER_MIN: z.coerce.number().int().positive().max(1000).default(40),
+    CHAT_UPLOAD_PER_MIN: z.coerce.number().int().positive().max(100).default(6),
+    CHAT_INVALID_PER_MIN: z.coerce.number().int().positive().max(100).default(8),
+    CHAT_PACKET_BYTES: z.coerce.number().int().min(8192).max(65536).default(32768),
+    CHAT_DOWNLOAD_SECONDS: z.coerce.number().int().min(1).max(300).default(60),
+    CHAT_CHANNEL_PREFIX: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,48}$/)
+      .default('naillix'),
     // Database & Redis (plus isolated test overrides)
     DATABASE_URL: optionalNonEmptyString,
     TEST_DATABASE_URL: optionalNonEmptyString,

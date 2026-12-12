@@ -112,3 +112,20 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 | `VIDEO_TOKEN_TTL_SECONDS` | No | 60 | 5–300 seconds, additionally capped at booked end. |
 | `NAILLIX_API_PORT` | Local video Compose | 3000 | Host API port used by webhooks and admission. |
 | `LIVEKIT_WS_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Video | — | Public gated signaling URL (WSS in production), private service key and secret of at least 32 characters. |
+
+## Phase 10 chat settings
+
+| Setting | Default | Scope |
+|---|---:|---|
+| CHAT_CHANNEL_PREFIX | naillix | Deployment-specific prefix for adapter channels and ephemeral keys. Environment and Redis DB number are appended |
+| CHAT_FOLLOWUP_MINUTES | 0 | Configurable completed-visit grace, up to 10080 minutes. Product approval remains pending |
+| CHAT_PRESENCE_SECONDS | 45 | Online heartbeat expiry, 10-300 seconds. Recent last-seen expires after four periods |
+| CHAT_CONNECT_PER_MIN | 60 | Engine connections per immediate peer IP and namespace admissions per IP (separate counters) |
+| CHAT_JOIN_PER_MIN | 40 | Room and presence commands per user |
+| CHAT_SEND_PER_MIN | 40 | Sends and receipt writes per user across transports |
+| CHAT_UPLOAD_PER_MIN | 6 | Multipart submissions per user |
+| CHAT_INVALID_PER_MIN | 8 | Invalid or unauthorized socket commands per user before disconnect |
+| CHAT_PACKET_BYTES | 32768 | Engine.IO maximum packet size, 8192-65536 bytes |
+| CHAT_DOWNLOAD_SECONDS | 60 | Private image grant, 1-300 seconds |
+
+The existing API origin allowlist applies to browser upgrades. Test fixtures select TEST_DATABASE_URL, TEST_REDIS_URL and TEST_S3_BUCKET. Images have a fixed 5 MiB limit and text a 4000-character limit.

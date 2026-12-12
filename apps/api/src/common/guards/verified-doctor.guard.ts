@@ -40,11 +40,15 @@ export class VerifiedDoctorGuard implements CanActivate {
       throw new UnauthorizedException('Authentication required');
     }
 
-    if (request.user.role !== UserRole.doctor) {
+    return this.requireVerified(request.user);
+  }
+
+  requireVerified(user: AuthenticatedUser): boolean {
+    if (user.role !== UserRole.doctor) {
       throw new ForbiddenException('Doctor role is required to access this resource');
     }
 
-    if (request.user.doctorVerificationStatus !== DoctorVerificationStatus.verified) {
+    if (user.doctorVerificationStatus !== DoctorVerificationStatus.verified) {
       throw new ForbiddenException(
         'Verified doctor credentials are required to access this resource',
       );

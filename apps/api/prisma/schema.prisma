@@ -568,6 +568,7 @@ model Conversation {
   id                String    @id @default(uuid()) @db.Uuid
   patientId         String    @map("patient_id") @db.Uuid
   doctorId          String    @map("doctor_id") @db.Uuid
+  lastSequence      Int       @default(0) @map("last_sequence")
   isFavoritePatient Boolean   @default(false) @map("is_favorite_patient")
   isFavoriteDoctor  Boolean   @default(false) @map("is_favorite_doctor")
   lastMessageAt     DateTime? @map("last_message_at") @db.Timestamptz(6)
@@ -584,8 +585,33 @@ model Conversation {
   @@map("conversations")
 }
 
+model ChatUpload {
+  objectKey String   @id @map("object_key")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("chat_uploads")
+}
+
+model ChatEvent {
+  messageId   String   @map("message_id") @db.Uuid
+  kind        String   @db.VarChar(32)
+  recipientId String   @map("recipient_id") @db.Uuid
+  message     Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([messageId, kind])
+  @@index([createdAt])
+  @@map("chat_events")
+}
+
 model Message {
   id             String   @id @default(uuid()) @db.Uuid
+  sequence       Int
+  clientMessageId String? @map("client_message_id") @db.Uuid
+  requestDigest  String?  @map("request_digest") @db.Char(64)
+  deliveredAt    DateTime? @map("delivered_at") @db.Timestamptz(6)
+  readAt         DateTime? @map("read_at") @db.Timestamptz(6)
   conversationId String   @map("conversation_id") @db.Uuid
   senderId       String   @map("sender_id") @db.Uuid
   consultationId String?  @map("consultation_id") @db.Uuid
@@ -594,12 +620,15 @@ model Message {
   isRead         Boolean  @default(false) @map("is_read")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
+  events       ChatEvent[]
   conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User          @relation("SentMessages", fields: [senderId], references: [id], onDelete: Restrict)
   consultation Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, createdAt(sort: Desc)])
   @@index([conversationId, isRead])
+  @@unique([conversationId, sequence])
+  @@unique([conversationId, senderId, clientMessageId])
   @@map("messages")
 }
 

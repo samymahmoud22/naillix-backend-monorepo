@@ -44,11 +44,15 @@ export class ActiveSubscriptionGuard implements CanActivate {
       throw new UnauthorizedException('Authentication required');
     }
 
+    return this.requirePlan(request.user.id, requiredPlanPrefixes);
+  }
+
+  async requirePlan(userId: string, requiredPlanPrefixes: string[]): Promise<boolean> {
     const now = new Date();
     // Figma cancel flow confirms users keep full access until currentPeriodEnd even when canceled.
     const activeSubs = await this.prismaService.subscription.findMany({
       where: {
-        userId: request.user.id,
+        userId,
         ...currentSubscriptionPeriod(now),
       },
       select: {

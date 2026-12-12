@@ -77,7 +77,8 @@
 ### Phase 10 — Chat & WebSockets
 - **TASK-10.1:** Implement REST `/conversations*` + Socket.IO gateway with Redis adapter, JWT handshake, room membership guard, image attachments, read receipts, and presence.
   - **Deps:** TASK-04.1, TASK-05.1 | **Files:** `apps/api/src/modules/chat/*`
-  - **Acceptance:** Non-participants cannot join room; messages persist and broadcast in real time. | **Tests:** WebSocket E2E tests. | **Status:** `TODO`
+  - **Acceptance:** Non-participants cannot join room; messages persist and broadcast in real time. | **Tests:** WebSocket E2E tests. | **Status:** `DONE` (local core)
+  - **Phase 10 scope** — Authenticated pair messaging, private images, presence, durable receipts, idempotency and reconnect recovery. See the [Phase 10 report](PHASE_10_REPORT.md) for verification and outstanding product decisions.
 
 ### Phase 11 — Payments (Paymob)
 - **TASK-11.1:** Implement Paymob Checkout (`bank_card`, `mobile_wallet`, `aman`/`masary`/`valu`), HMAC-SHA512 webhook verification, idempotency (`provider_txn_id`), `GET /payments/:ref`, and `billing/invoices`.

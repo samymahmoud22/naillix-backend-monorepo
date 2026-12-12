@@ -41,7 +41,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     if (
       statusCode >= 500 &&
-      /^\/api\/v1\/(?:scans|consultations|video)(?:[/?]|$)/.test(request.url ?? '')
+      /^\/api\/v1\/(?:scans|consultations|video|conversations)(?:[/?]|$)/.test(request.url ?? '')
     ) {
       this.logger.error(`Private resource request failed (${statusCode})`);
     } else if (statusCode >= 500) {

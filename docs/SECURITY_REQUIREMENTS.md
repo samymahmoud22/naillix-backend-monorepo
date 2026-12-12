@@ -48,3 +48,6 @@ Requests bind the authenticated patient to the scan and its object keys. An elig
 - **Rate Limiting:** Redis-backed rate limits on `/auth/login`, `/auth/forgot-password`, `/auth/verify-email`, `/scans`, and `/payments/checkout`.
 - **Medical Disclaimer Enforcement:** AI scan API responses include explicit disclaimer metadata; system never claims diagnostic authority.
 
+## Phase 10 messaging
+
+A valid current patient/doctor relationship is required for list, history, posting, attachment signing, room admission, receipts, peer presence and outgoing private socket data. The owning API instance reauthenticates each recipient. Database commits precede relay. See [chat security controls](CHAT_SECURITY.md).

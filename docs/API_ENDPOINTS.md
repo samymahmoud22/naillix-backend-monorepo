@@ -138,3 +138,6 @@ The [booking contract](APPOINTMENTS_MODULE.md) covers history, pagination and re
 | `GET` | `/admin/patients/:id` | Admin | View patient profile, spend, scans, consultations, notes |
 | `PATCH` | `/admin/accounts/:id` | Admin | Update account role/status permissions |
 
+## Phase 10 conversation routes
+
+In addition to the messaging routes above, `POST /conversations` accepts an eligible consultation ID, `GET /conversations/:id` returns the caller's thread summary and `GET /conversations/:id/messages/:messageId/attachment` authorizes a short-lived download. The favorite route sets an explicit boolean. Read receipts require the incoming message UUID. See [request and response contracts](CHAT_MODULE.md) and [socket events](WEBSOCKET_EVENTS.md).

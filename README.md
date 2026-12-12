@@ -149,3 +149,7 @@ cd apps/ai-service
 - [ENVIRONMENT_VARIABLES.md](./docs/ENVIRONMENT_VARIABLES.md) — Environment variable reference
 - [TESTING_STRATEGY.md](./docs/TESTING_STRATEGY.md) — Testing pyramid & CI gates
 - [DEPLOYMENT_PLAN.md](./docs/DEPLOYMENT_PLAN.md) — Staging/production deployment & GitHub Actions
+
+## Phase 10 private conversations
+
+Patients and assigned doctors can exchange text and private images during an eligible paid consultation. Start with the [chat REST guide](docs/CHAT_MODULE.md), [socket contract](docs/WEBSOCKET_EVENTS.md) and [local verification report](docs/PHASE_10_REPORT.md).

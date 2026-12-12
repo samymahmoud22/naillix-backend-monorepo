@@ -50,6 +50,11 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Authentication required');
     }
 
+    request.user = await this.authenticate(token);
+    return true;
+  }
+
+  async authenticate(token: string): Promise<AuthenticatedUser> {
     const secret = this.configService.get('JWT_ACCESS_SECRET', { infer: true });
     if (!secret) {
       throw new UnauthorizedException('Authentication service is not configured');
@@ -67,7 +72,13 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid or expired authentication token');
     }
 
-    if (!payload.sub || !payload.sid || !payload.jti || typeof payload.iat !== 'number') {
+    if (
+      !payload.sub ||
+      !payload.sid ||
+      !payload.jti ||
+      typeof payload.exp !== 'number' ||
+      typeof payload.iat !== 'number'
+    ) {
       throw new UnauthorizedException('Malformed authentication token');
     }
 
@@ -118,7 +129,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Session has expired or been revoked');
     }
 
-    request.user = {
+    return {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
@@ -130,11 +141,9 @@ export class JwtAuthGuard implements CanActivate {
       sessionId: session.id,
       jti: payload.jti,
       tokenIssuedAtSec: payload.iat,
-      tokenExpiresAtSec: typeof payload.exp === 'number' ? payload.exp : payload.iat + 900,
+      tokenExpiresAtSec: payload.exp,
       doctorVerificationStatus: user.doctorProfile?.verificationStatus,
     };
-
-    return true;
   }
 
   private extractBearerToken(request: Request): string | undefined {

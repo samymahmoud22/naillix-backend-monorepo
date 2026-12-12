@@ -42,6 +42,7 @@ export interface StorageHealthResult {
 export interface UploadPrivateImageParams {
   userId: string;
   folder: 'avatars' | 'scans' | 'chat';
+  objectId?: string;
   buffer: Buffer;
   claimedMimeType?: string;
   maxSizeBytes?: number;
@@ -443,12 +444,16 @@ export class StorageService implements OnModuleInit {
     }
 
     const sanitized = await this.sanitizeAndStripMetadata(params.buffer, detectedMime);
-    if (params.folder === 'scans' && sanitized.buffer.length > maxSizeBytes) {
+    if (
+      (params.folder === 'scans' || params.folder === 'chat') &&
+      sanitized.buffer.length > maxSizeBytes
+    ) {
       throw new BadRequestException('Sanitized image exceeds size limit');
     }
     const ext =
       detectedMime === 'image/jpeg' ? 'jpg' : detectedMime === 'image/png' ? 'png' : 'webp';
-    const storageKey = `${params.folder}/${params.userId}/${randomUUID()}.${ext}`;
+    const storageKey = `${params.folder}/${params.userId}/${params.objectId ?? randomUUID()}.${ext}`;
+    this.validateObjectKeySyntax(storageKey, params.folder);
 
     const client = this.requireClient();
     const bucket = this.requireBucket();

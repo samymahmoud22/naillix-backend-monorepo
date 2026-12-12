@@ -53,3 +53,6 @@ Production video hosting/vendor approval (PEND-04), region, network/TURN behavio
 6. **Help & Support Chat:**
    - `Help and support` has `Chat with us · Replies in minutes` and `Email us`. Confirm whether support chat is an external widget (e.g., Intercom/Crisp/Tawk.to) or an internal ticket endpoint.
 
+## Phase 10 decisions awaiting product approval
+
+The permitted post-consultation messaging duration remains open. The default active window is the paid scheduled slot. The configured completion grace defaults to zero. Typing, arbitrary documents, direct scan/report references, edit/delete and medical retention need explicit contracts. Dedicated chat booking is outside TASK-10.1. Existing scan-review and retake workflow TASK-07.2 remains pending. Accepting a photo in a conversation does not implement that workflow.
