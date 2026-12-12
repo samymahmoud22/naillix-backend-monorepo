@@ -41,7 +41,9 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     if (
       statusCode >= 500 &&
-      /^\/api\/v1\/(?:scans|consultations|video|conversations)(?:[/?]|$)/.test(request.url ?? '')
+      /^\/api\/v1\/(?:scans|consultations|video|conversations|payments|billing|admin\/payments)(?:[/?]|$)/.test(
+        request.url ?? '',
+      )
     ) {
       this.logger.error(`Private resource request failed (${statusCode})`);
     } else if (statusCode >= 500) {
@@ -57,7 +59,9 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       message,
       ...(details && details.length > 0 ? { details } : {}),
       timestamp: new Date().toISOString(),
-      path: request.originalUrl || request.url,
+      path: request.originalUrl?.includes('/payments/paymob/webhook')
+        ? request.originalUrl.split('?')[0]
+        : request.originalUrl || request.url,
       requestId,
     };
 

@@ -342,3 +342,7 @@ Migration `20261212130000_secure_chat` adds `conversations.last_sequence`, and `
 `chat_events` stores one row per (message_id, kind), recipient ID and creation time. `chat_uploads` stores a private object key and indexed lease expiry. The transaction that adopts an object deletes its lease. Neither table adds public attachment URLs. See [delivery semantics](MESSAGE_DELIVERY_FLOW.md).
 
 Migration `20261212131500_chat_membership` validates historical sender membership, rejects direct writes from nonparticipants and prevents moving a thread's clinical history to another patient/doctor pair.
+
+## Phase 11 ledger extensions
+
+Migration `20261212150000_payments` adds nullable `checkout_key`, `integration_id` and `review_reason` to payments. The scoped checkout key, one intent per purpose and entity, provider order and existing unique capture ID constrain duplicates. Payment refunds store a request key, administrator, baseline and requested minor units, creation time and resolution state. PostgreSQL allows one pending or review reservation per payment. Original and refunded amounts remain Decimal(10,2).

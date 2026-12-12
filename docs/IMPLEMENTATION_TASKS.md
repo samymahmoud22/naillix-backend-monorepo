@@ -83,7 +83,7 @@
 ### Phase 11 — Payments (Paymob)
 - **TASK-11.1:** Implement Paymob Checkout (`bank_card`, `mobile_wallet`, `aman`/`masary`/`valu`), HMAC-SHA512 webhook verification, idempotency (`provider_txn_id`), `GET /payments/:ref`, and `billing/invoices`.
   - **Deps:** TASK-08.1 | **Files:** `apps/api/src/modules/payments/*`, `apps/api/src/modules/billing/*`
-  - **Acceptance:** Tampered HMAC returns `401/403`; duplicate webhook does not double-credit. | **Tests:** HMAC & idempotency integration tests. | **Status:** `TODO`
+  - **Acceptance:** Tampered HMAC returns `401/403`; duplicate webhook does not double-credit. | **Tests:** HMAC and database-backed idempotency. | **Status:** Core implemented. Merchant acceptance `PENDING_CONFIGURATION`. See [Phase 11 report](PHASE_11_REPORT.md).
 
 ### Phase 12 — Subscriptions
 - **TASK-12.1:** Implement `/plans`, `/subscriptions/me`, `/subscriptions/cancel` (retains access until `current_period_end`), `PUT /subscriptions/me/payment-method`, and daily expiry BullMQ job.

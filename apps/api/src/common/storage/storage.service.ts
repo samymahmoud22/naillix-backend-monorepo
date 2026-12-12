@@ -641,7 +641,7 @@ export class StorageService implements OnModuleInit {
   ): Promise<{ buffer: Buffer; width: number; height: number }> {
     try {
       const pipeline = sharp(input, { failOn: 'error', limitInputPixels: 40_000_000 }).rotate();
-      let formatted: sharp.Sharp;
+      let formatted: typeof pipeline;
 
       if (mimeType === 'image/jpeg') {
         formatted = pipeline.jpeg({ quality: 90, mozjpeg: true });

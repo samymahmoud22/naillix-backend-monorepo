@@ -57,3 +57,13 @@ Maps every screen group across all 5 Figma pages to Functional Requirements and 
 ## FR-24 implementation evidence
 
 Patient Messages (page 01 section 4) and Doctor Schedule/Messages (page 01 section 7) map to the conversation controller, membership policy, image service, socket gateway and persisted receipts. The isolated chat E2E suite exercises these contracts on two listeners with three roles in the scenario. See [Phase 10 evidence](PHASE_10_REPORT.md).
+
+## Phase 11 traceability
+
+| Requirement | Implementation | Validation |
+|---|---|---|
+| TASK-11.1 checkout, HMAC and idempotency | PaymentsModule, PaymobAdapter, PaymentReconciliationService | payment-policy.spec, payments.int-spec, payments.e2e-spec |
+| Billing, refund and receipt privacy | BillingService and RefundService | Owned PDF, cross-user denial, concurrent and partial refunds |
+| Merchant acceptance, token enrollment | Egyptian test account configuration | PENDING_CONFIGURATION |
+
+[Phase 11 verification](PHASE_11_REPORT.md).

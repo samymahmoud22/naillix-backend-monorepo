@@ -118,6 +118,13 @@ export const envSchema = z
     SCAN_JOB_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
 
     // Paymob
+    PAYMOB_MODE: z.enum(['disabled', 'sandbox', 'live']).default('disabled'),
+    PAYMOB_OWNER_ID: optionalNonEmptyString,
+    PAYMOB_MERCHANT_ID: optionalNonEmptyString,
+    PAYMOB_INTEGRATION_AMAN_ID: optionalNonEmptyString,
+    PAYMOB_INTEGRATION_MASARY_ID: optionalNonEmptyString,
+    PAYMOB_INTEGRATION_VALU_ID: optionalNonEmptyString,
+    PAYMOB_CALLBACK_URL: optionalNonEmptyString,
     PAYMOB_API_KEY: optionalNonEmptyString,
     PAYMOB_SECRET_KEY: optionalNonEmptyString,
     PAYMOB_PUBLIC_KEY: optionalNonEmptyString,
@@ -150,6 +157,25 @@ export const envSchema = z
     SWAGGER_ENABLED: cfg.SWAGGER_ENABLED ?? cfg.NODE_ENV !== 'production',
   }))
   .superRefine((cfg, ctx) => {
+    if (cfg.PAYMOB_MODE !== 'disabled') {
+      const live = cfg.PAYMOB_MODE === 'live';
+      if (
+        live !== (cfg.NODE_ENV === 'production') ||
+        !cfg.PAYMOB_SECRET_KEY?.startsWith(live ? 'sk_live_' : 'sk_test_') ||
+        !cfg.PAYMOB_PUBLIC_KEY?.startsWith(live ? 'pk_live_' : 'pk_test_') ||
+        !cfg.PAYMOB_HMAC_SECRET ||
+        !cfg.PAYMOB_API_KEY ||
+        !/^[1-9]\d*$/.test(cfg.PAYMOB_OWNER_ID ?? '') ||
+        !/^[1-9]\d*$/.test(cfg.PAYMOB_MERCHANT_ID ?? '') ||
+        !/^[1-9]\d*$/.test(cfg.PAYMOB_INTEGRATION_CARD_ID ?? '') ||
+        !cfg.PAYMOB_CALLBACK_URL?.startsWith('https://')
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Invalid Paymob environment or merchant configuration',
+        });
+      }
+    }
     if (cfg.NODE_ENV === 'production') {
       if (cfg.LIVEKIT_WS_URL && !cfg.LIVEKIT_WS_URL.startsWith('wss://')) {
         ctx.addIssue({

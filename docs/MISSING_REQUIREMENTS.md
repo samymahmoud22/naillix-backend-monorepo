@@ -56,3 +56,7 @@ Production video hosting/vendor approval (PEND-04), region, network/TURN behavio
 ## Phase 10 decisions awaiting product approval
 
 The permitted post-consultation messaging duration remains open. The default active window is the paid scheduled slot. The configured completion grace defaults to zero. Typing, arbitrary documents, direct scan/report references, edit/delete and medical retention need explicit contracts. Dedicated chat booking is outside TASK-10.1. Existing scan-review and retake workflow TASK-07.2 remains pending. Accepting a photo in a conversation does not implement that workflow.
+
+## Phase 11 merchant and product decisions
+
+Sandbox credentials, enabled Egyptian rails, public test callback, token consent and retention, merchant tax receipt requirements, late-capture compensation and cancellation refund rules await confirmation. Individual AI report pricing versus Plus entitlement, recurring billing and doctor settlement rules remain open. [Acceptance checklist](PAYMOB_SANDBOX_SETUP.md).

@@ -153,3 +153,7 @@ cd apps/ai-service
 ## Phase 10 private conversations
 
 Patients and assigned doctors can exchange text and private images during an eligible paid consultation. Start with the [chat REST guide](docs/CHAT_MODULE.md), [socket contract](docs/WEBSOCKET_EVENTS.md) and [local verification report](docs/PHASE_10_REPORT.md).
+
+## Payments and billing
+
+Phase 11 adds consultation checkout, signed Paymob callbacks, payment reconciliation, administrative sandbox refunds and owner-scoped receipts. Merchant acceptance is `PENDING_CONFIGURATION`. [Payment API](docs/PAYMENTS_MODULE.md) · [Flutter integration](docs/PAYMENT_FLUTTER_INTEGRATION.md) · [Phase 11 report](docs/PHASE_11_REPORT.md).

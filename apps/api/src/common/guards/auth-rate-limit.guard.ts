@@ -38,7 +38,9 @@ export class AuthRateLimitGuard implements CanActivate {
 
     const limit = options.limit ?? defaultLimit;
     const windowSec = options.windowSec ?? defaultWindowSec;
-    const clientIp = this.extractClientIp(request);
+    const clientIp = options.keyPrefix.startsWith('pay-')
+      ? request.ip || request.socket.remoteAddress || 'unknown'
+      : this.extractClientIp(request);
     const rateKey = `auth:ratelimit:${options.keyPrefix}:${clientIp}`;
 
     const { count, ttlSec } = await this.redisService.incrementRateLimit(rateKey, windowSec);

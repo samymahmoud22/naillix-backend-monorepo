@@ -33,7 +33,7 @@ export const listInput = z
 export function parse<S extends z.ZodTypeAny>(schema: S, value: unknown): z.output<S> {
   const result = schema.safeParse(value);
   if (!result.success) throw new BadRequestException('Invalid chat request');
-  return result.data as z.output<S>;
+  return result.data;
 }
 export function messageView(m: Message): ChatMessage {
   return {

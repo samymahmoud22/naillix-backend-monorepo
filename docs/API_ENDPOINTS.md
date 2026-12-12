@@ -141,3 +141,7 @@ The [booking contract](APPOINTMENTS_MODULE.md) covers history, pagination and re
 ## Phase 10 conversation routes
 
 In addition to the messaging routes above, `POST /conversations` accepts an eligible consultation ID, `GET /conversations/:id` returns the caller's thread summary and `GET /conversations/:id/messages/:messageId/attachment` authorizes a short-lived download. The favorite route sets an explicit boolean. Read receipts require the incoming message UUID. See [request and response contracts](CHAT_MODULE.md) and [socket events](WEBSOCKET_EVENTS.md).
+
+## Phase 11 financial API
+
+The implemented routes, request fields, authorization scopes, pagination and receipt operations are listed in the [payments HTTP contract](PAYMENTS_MODULE.md).

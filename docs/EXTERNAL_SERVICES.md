@@ -69,3 +69,7 @@ Self-hosted LiveKit is verified for local development. Production selection is t
 - **Required Credentials:** `AI_SERVICE_URL`, `AI_SERVICE_API_KEY`.
 - **Integration Requirements:** Internal HTTP/gRPC endpoint accepting image keys/streams and returning structured JSON within ~10s timeout.
 - **Possible Alternatives:** Self-hosted FastAPI + PyTorch/ONNX on GPU VM, Hugging Face Inference Endpoints, AWS SageMaker.
+
+## Paymob implementation status
+
+The server implements intention creation, hosted checkout, signed transaction callbacks, authenticated inquiry, and sandbox refund submission. Merchant-specific acceptance is `PENDING_CONFIGURATION`. Existing saved references can be managed locally. Token enrollment needs the merchant configuration. [Provider exchanges and references](PAYMOB_INTEGRATION.md).

@@ -1,0 +1,10 @@
+BEGIN;
+ALTER TABLE payments ADD COLUMN checkout_key uuid, ADD COLUMN integration_id integer, ADD COLUMN review_reason varchar(64);
+CREATE UNIQUE INDEX payments_user_id_checkout_key_key ON payments(user_id,checkout_key);
+CREATE UNIQUE INDEX payments_provider_order_key ON payments(provider,paymob_order_id) WHERE checkout_key IS NOT NULL AND paymob_order_id IS NOT NULL;
+CREATE UNIQUE INDEX payments_checkout_entity_key ON payments(entity_type,entity_id) WHERE checkout_key IS NOT NULL;
+CREATE TABLE payment_refunds (id uuid PRIMARY KEY,payment_id uuid NOT NULL REFERENCES payments(id) ON DELETE RESTRICT,request_key uuid NOT NULL,actor_id uuid NOT NULL REFERENCES users(id),amount_minor integer NOT NULL CHECK(amount_minor>0),baseline_minor integer NOT NULL CHECK(baseline_minor>=0),status varchar(16) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','review','confirmed')),created_at timestamptz(6) NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX payment_refunds_actor_id_request_key_key ON payment_refunds(actor_id,request_key);
+CREATE INDEX payment_refunds_payment_id_status_idx ON payment_refunds(payment_id,status);
+CREATE UNIQUE INDEX payment_refunds_one_active ON payment_refunds(payment_id) WHERE status IN ('pending','review');
+COMMIT;

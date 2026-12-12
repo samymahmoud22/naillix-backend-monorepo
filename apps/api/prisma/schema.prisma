@@ -218,6 +218,7 @@ model User {
   subscriptions          Subscription[]
   payments               Payment[]               @relation("UserPayments")
   processedRefunds       Payment[]               @relation("AdminProcessedRefunds")
+  refundRequests         PaymentRefund[]
   invoices               Invoice[]
   auditLogs              AuditLog[]              @relation("ActorAuditLogs")
 
@@ -732,7 +733,30 @@ model Subscription {
   @@map("subscriptions")
 }
 
+model PaymentRefund {
+  id            String   @id @default(uuid()) @db.Uuid
+  paymentId     String   @map("payment_id") @db.Uuid
+  requestKey    String   @map("request_key") @db.Uuid
+  actorId       String   @map("actor_id") @db.Uuid
+  amountMinor   Int      @map("amount_minor")
+  baselineMinor Int      @map("baseline_minor")
+  status        String   @default("pending") @db.VarChar(16)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([actorId, requestKey])
+  @@index([paymentId, status])
+  @@map("payment_refunds")
+}
+
 model Payment {
+  checkoutKey String? @map("checkout_key") @db.Uuid
+  integrationId Int? @map("integration_id")
+  reviewReason String? @map("review_reason") @db.VarChar(64)
+  refunds PaymentRefund[]
+
   id                  String            @id @default(uuid()) @db.Uuid
   referenceCode       String            @unique @map("reference_code") @db.VarChar(40)
   userId              String            @map("user_id") @db.Uuid
@@ -760,6 +784,7 @@ model Payment {
   settlementItems SettlementItem[]
 
   @@index([userId, createdAt(sort: Desc)])
+  @@unique([userId, checkoutKey])
   @@index([entityType, entityId])
   @@index([status, createdAt(sort: Desc)])
   @@map("payments")

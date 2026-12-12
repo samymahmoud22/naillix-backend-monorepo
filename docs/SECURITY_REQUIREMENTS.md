@@ -51,3 +51,7 @@ Requests bind the authenticated patient to the scan and its object keys. An elig
 ## Phase 10 messaging
 
 A valid current patient/doctor relationship is required for list, history, posting, attachment signing, room admission, receipts, peer presence and outgoing private socket data. The owning API instance reauthenticates each recipient. Database commits precede relay. See [chat security controls](CHAT_SECURITY.md).
+
+## Phase 11 financial controls
+
+Enforce an authenticated provider inquiry, immutable server price, verified callback, transaction locks and owner-scoped receipt access. Merchant-specific release checks remain pending. [Financial security](FINANCIAL_SECURITY.md) · [Webhook verification](PAYMENT_WEBHOOK_SECURITY.md).

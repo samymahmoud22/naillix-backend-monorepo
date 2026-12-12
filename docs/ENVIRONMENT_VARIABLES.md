@@ -129,3 +129,7 @@ Never commit `.env` files with real secrets. Store templates in `.env.example` a
 | CHAT_DOWNLOAD_SECONDS | 60 | Private image grant, 1-300 seconds |
 
 The existing API origin allowlist applies to browser upgrades. Test fixtures select TEST_DATABASE_URL, TEST_REDIS_URL and TEST_S3_BUCKET. Images have a fixed 5 MiB limit and text a 4000-character limit.
+
+## Paymob Egypt configuration
+
+`PAYMOB_MODE` defaults to `disabled`. Sandbox requires a nonproduction process, test keys, the positive transaction owner `PAYMOB_OWNER_ID` and merchant profile `PAYMOB_MERCHANT_ID`, the card integration ID and an HTTPS `PAYMOB_CALLBACK_URL`. Live mode requires production and live key prefixes. Set `PAYMOB_API_KEY`, `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_INTEGRATION_CARD_ID` and the merchant-enabled optional `PAYMOB_INTEGRATION_WALLET_ID`, `PAYMOB_INTEGRATION_AMAN_ID`, `PAYMOB_INTEGRATION_MASARY_ID`, `PAYMOB_INTEGRATION_VALU_ID`. The existing generic kiosk ID is reserved. [Sandbox setup](PAYMOB_SANDBOX_SETUP.md).

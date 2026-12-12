@@ -12,10 +12,13 @@ export function configureApp(app: INestApplication): void {
 
   app.useWebSocketAdapter(new ChatIoAdapter(app, app.get(ChatTransport)));
   app.useLogger(app.get(Logger));
-  app.use('/api/v1/conversations', (_req: Request, res: Response, next: NextFunction) => {
-    res.setHeader('Cache-Control', 'private, no-store');
-    next();
-  });
+  app.use(
+    ['/api/v1/conversations', '/api/v1/payments', '/api/v1/admin/payments', '/api/v1/billing'],
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.setHeader('Cache-Control', 'private, no-store');
+      next();
+    },
+  );
   app.use('/api/v1/video/webhook', raw({ type: 'application/webhook+json', limit: '64kb' }));
 
   const corsOrigins = configService

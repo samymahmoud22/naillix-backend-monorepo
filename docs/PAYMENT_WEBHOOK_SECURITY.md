@@ -1,0 +1,5 @@
+# Transaction callback verification
+
+POST JSON to the transaction callback with the HMAC in the query parameter. Verification accepts a TRANSACTION envelope with typed signed fields. It concatenates the documented scalar values, including nested order.id and source_data values, computes HMAC-SHA512 and compares equal-length binary buffers in constant time. The success redirect has no financial write endpoint. [Paymob processed callback HMAC field order](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback).
+
+An authenticated inquiry supplies the independent order reference, environment, final state and cumulative refunds. Database row locks, unique references, one receipt per payment and deduplicated event IDs protect replayed delivery. Unmatched authenticated transactions generate an investigation event. Logs omit the request body and callback query. Keep reverse-proxy and infrastructure access logs configured to omit query strings for this route.

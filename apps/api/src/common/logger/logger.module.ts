@@ -80,7 +80,7 @@ export const REDACTED_LOG_PATHS: string[] = [
             serializers: {
               req: (req: { id?: string; method?: string; url?: string }) => {
                 const medicalRoute = req.url?.match(
-                  /^\/api\/v1\/(scans|consultations|video|conversations)(?:[/?]|$)/,
+                  /^\/api\/v1\/(scans|consultations|video|conversations|payments|billing|admin\/payments)(?:[/?]|$)/,
                 );
                 if (medicalRoute)
                   return { id: req.id, method: req.method, url: '/api/v1/' + medicalRoute[1] };

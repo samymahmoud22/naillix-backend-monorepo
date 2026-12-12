@@ -203,3 +203,7 @@ erDiagram
 ```
 
 A staging row in `chat_uploads` exists before a message owns the object. Committing the message consumes that independent row. The thread remains unique per patient/doctor pair.
+
+## Phase 11 financial relationships
+
+A patient owns payments and invoice metadata. A payment identifies its consultation via entity type and entity ID, has at most one invoice and can have multiple refund requests. Each refund references its original payment and requesting administrator. The consultation retains its original doctor for later settlement assessment.
