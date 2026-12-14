@@ -154,3 +154,22 @@ In addition to the messaging routes above, `POST /conversations` accepts an elig
 ## Phase 11 financial API
 
 The implemented routes, request fields, authorization scopes, pagination and receipt operations are listed in the [payments HTTP contract](PAYMENTS_MODULE.md).
+
+---
+
+## Phase 14 — Notifications & Device Registration (`/api/v1/notifications`)
+
+All routes require a valid JWT access token and return `Cache-Control: private, no-store`. Users can only access or mutate their own notifications and device registrations.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/notifications` | Cursor-paginated in-app notification feed with optional `category` and `unreadOnly` filters |
+| `GET` | `/api/v1/notifications/unread-count` | Current unread notification badge count |
+| `GET` | `/api/v1/notifications/:id` | Single owned notification detail |
+| `PATCH` | `/api/v1/notifications/:id/read` | Mark one owned notification as read (idempotent, emits realtime `notification:read`) |
+| `POST` | `/api/v1/notifications/read-all` | Mark all unread owned notifications as read (idempotent, emits realtime `notification:read`) |
+| `POST` | `/api/v1/notifications/devices` | Register or rotate an FCM device token bound to the authenticated user & session (atomic account switch) |
+| `GET` | `/api/v1/notifications/devices` | List active registered devices for the current user (masked `tokenPreview` only; raw FCM tokens never returned) |
+| `DELETE` | `/api/v1/notifications/devices/:id` | Deactivate/remove an owned registered device |
+
+Notification preferences remain on `GET/PUT /api/v1/users/me/notification-preferences` (extended in Phase 14 with `emailEnabled`, `pushEnabled`, and `inAppEnabled`; `securityAndPaymentAlerts` remains immutable `true`). Full contract in [NOTIFICATIONS_MODULE.md](NOTIFICATIONS_MODULE.md).

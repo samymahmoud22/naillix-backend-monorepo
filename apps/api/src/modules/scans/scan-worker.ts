@@ -148,29 +148,51 @@ export class ScanWorker implements OnApplicationBootstrap, BeforeApplicationShut
       if (new Set(images.map((image) => image.result.model_version)).size !== 1)
         throw new InferenceError('INVALID_RESPONSE', false);
       signal.throwIfAborted();
-      await this.db.nailScan.updateMany({
-        where: fence,
-        data: {
-          aiRawResponse: report,
-          processedAt: new Date(),
-          processingState: 'completed',
-          leaseUntil: null,
-        },
+      await this.db.$transaction(async (tx) => {
+        const updated = await tx.nailScan.updateMany({
+          where: fence,
+          data: {
+            aiRawResponse: report,
+            processedAt: new Date(),
+            processingState: 'completed',
+            leaseUntil: null,
+          },
+        });
+        if (updated.count === 1) {
+          await tx.auditLog.create({
+            data: {
+              action: 'scan.completed',
+              targetType: 'nail_scan',
+              targetId: id,
+            },
+          });
+        }
       });
     } catch (error) {
       const retry = scan.attempt < max && (!(error instanceof InferenceError) || error.retryable);
-      await this.db.nailScan.updateMany({
-        where: fence,
-        data: {
-          processingState: retry ? 'queued' : 'failed',
-          failureCode: retry
-            ? null
-            : error instanceof InferenceError
-              ? error.code
-              : 'SERVICE_UNAVAILABLE',
-          aiStatus: retry ? null : 'failed',
-          leaseUntil: null,
-        },
+      await this.db.$transaction(async (tx) => {
+        const updated = await tx.nailScan.updateMany({
+          where: fence,
+          data: {
+            processingState: retry ? 'queued' : 'failed',
+            failureCode: retry
+              ? null
+              : error instanceof InferenceError
+                ? error.code
+                : 'SERVICE_UNAVAILABLE',
+            aiStatus: retry ? null : 'failed',
+            leaseUntil: null,
+          },
+        });
+        if (!retry && updated.count === 1) {
+          await tx.auditLog.create({
+            data: {
+              action: 'scan.failed',
+              targetType: 'nail_scan',
+              targetId: id,
+            },
+          });
+        }
       });
       if (retry) throw new Error('Transient inference failure');
     }

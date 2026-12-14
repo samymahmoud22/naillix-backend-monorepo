@@ -606,6 +606,19 @@ export class AuthService {
       rawRefreshToken: dto.refreshToken,
     });
 
+    await this.prismaService.deviceRegistration.updateMany({
+      where: {
+        userId: currentUser.id,
+        sessionId: currentUser.sessionId,
+        isActive: true,
+      },
+      data: {
+        isActive: false,
+        revokedAt: new Date(),
+        invalidatedReason: 'session_logout',
+      },
+    });
+
     await this.prismaService.auditLog.create({
       data: {
         actorId: currentUser.id,
@@ -627,6 +640,18 @@ export class AuthService {
     await this.tokenSessionService.revokeAllUserSessions(currentUser.id, {
       jti: currentUser.jti,
       tokenExpiresAtSec: currentUser.tokenExpiresAtSec,
+    });
+
+    await this.prismaService.deviceRegistration.updateMany({
+      where: {
+        userId: currentUser.id,
+        isActive: true,
+      },
+      data: {
+        isActive: false,
+        revokedAt: new Date(),
+        invalidatedReason: 'logout_all',
+      },
     });
 
     await this.prismaService.auditLog.create({

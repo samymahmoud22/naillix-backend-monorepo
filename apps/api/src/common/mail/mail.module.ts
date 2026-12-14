@@ -131,6 +131,26 @@ export class MailService {
 
     this.logger.log(`Dispatched verification email [event=${params.event}]`);
   }
+
+  /**
+   * Sends a privacy-preserving localized notification email via SMTP / Mailpit.
+   * SECURITY INVARIANT: Never logs recipient PII, email body, or sensitive payloads.
+   */
+  async sendNotificationEmail(params: {
+    toEmail: string;
+    subject: string;
+    textBody: string;
+    templateKey: string;
+  }): Promise<{ messageId?: string }> {
+    const info = await this.transporter.sendMail({
+      from: this.fromAddress,
+      to: params.toEmail,
+      subject: params.subject,
+      text: params.textBody,
+    });
+    this.logger.log(`Dispatched notification email [template=${params.templateKey}]`);
+    return { messageId: typeof info.messageId === 'string' ? info.messageId : undefined };
+  }
 }
 
 @Global()

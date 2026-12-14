@@ -98,7 +98,7 @@
 ### Phase 14 — Notifications
 - **TASK-14.1:** Implement `/notifications`, `/notifications/preferences` (enforcing security/payment notices ON), FCM push worker, transactional email worker, and 15-min appointment reminder job.
   - **Deps:** TASK-04.1 | **Files:** `apps/api/src/modules/notifications/*`
-  - **Acceptance:** Disabled optional channels are skipped; security/payment alerts always dispatch. | **Tests:** Notification preference & worker tests. | **Status:** `TODO`
+  - **Acceptance:** Disabled optional channels are skipped; security/payment alerts always dispatch. | **Tests:** Unit, integration, E2E, and two-process Redis Socket.IO suites. | **Status:** `DONE` (core implemented locally; live FCM `PENDING_CONFIGURATION`; reminder lead times disabled by default pending product approval). See [Phase 14 report](PHASE_14_REPORT.md).
 
 ### Phase 15 — Admin APIs
 - **TASK-15.1:** Implement `/admin/dashboard`, `/admin/payments*`, `POST /admin/payments/:id/refund`, `/admin/settlements*`, `/admin/doctors*` (invite, verify approve/request_changes/reject, suspend), `/admin/patients/:id`, and `PATCH /admin/accounts/:id` with `AuditLogInterceptor`.

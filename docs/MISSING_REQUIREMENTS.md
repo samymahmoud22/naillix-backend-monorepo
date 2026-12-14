@@ -68,3 +68,11 @@ PEND-01 and PEND-02 remain open for standalone report sales, quotas and the comm
 ## Phase 13 open decisions
 
 PEND-05 remains open for merchant access, payout method, beneficiary verification, bank UI, key rotation, holiday handling and transfer acceptance. The team must approve commission, actual cutoff, eligibility timing, retry timing, fees, minimums, tax treatment, negative adjustments, review release, care after Pro loss and payout restrictions for suspended accounts. Prior pending items including TASK-07.2 remain open. [Decision matrix](FINANCIAL_REQUIREMENTS_MATRIX.md).
+
+## Phase 14 open decisions
+
+1. **Appointment Reminder Lead Time:** `APPOINTMENT_REMINDER_LEAD_MINUTES` is unset/disabled by default. Product must approve the exact reminder lead time(s) before enabling scheduled reminders.
+2. **Subscription Expiring Reminder Timing:** `SUBSCRIPTION_EXPIRING_LEAD_DAYS` is unset/disabled by default. Product must approve when renewal/expiry reminders should be dispatched.
+3. **Notification Retention & Deletion Policy:** Permanent deletion of notification history is intentionally not implemented pending an approved retention period (`PEND-08`).
+4. **Quiet Hours & Frequency Caps:** No unapproved quiet-hour windows or marketing campaign rules have been invented.
+5. **Firebase Live Push Provisioning:** Real Android/iOS push delivery requires provisioning a Firebase project, Service Account / ADC credentials, and APNs key (`FCM=PENDING_CONFIGURATION`). See [Notification Reminder Policy](NOTIFICATION_REMINDER_POLICY.md) and [Notification Requirements Matrix](NOTIFICATION_REQUIREMENTS_MATRIX.md).

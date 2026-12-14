@@ -223,3 +223,17 @@ erDiagram
 ```
 
 The insert trigger checks source snapshots against consultations and payments. Journal identity fields and polymorphic settlement_issues.source_id remain independent of operational deletion cascades. A destination fingerprint and last four digits are preserved in the batch. Only the doctor profile stores ciphertext.
+
+## Phase 14 notification & delivery relationships
+
+```mermaid
+erDiagram
+    users ||--o{ notifications : receives
+    users ||--o| notification_preferences : configures
+    users ||--o{ device_registrations : registers
+    refresh_tokens o|--o{ device_registrations : binds
+    notifications ||--o{ notification_deliveries : tracks
+    device_registrations o|--o{ notification_deliveries : targets
+```
+
+`processed_domain_events` tracks durable `audit_logs` and `chat_events` consumption independently by `event_key`. Unique `(user_id, dedup_key)` on `notifications` and unique `dedup_key` on `notification_deliveries` enforce idempotency across retries and reconciliation sweeps.

@@ -75,3 +75,7 @@ TASK-12.1 and FR-26 through FR-30 map mobile purchase, yearly, cancellation, inv
 ## Phase 13 coverage
 
 FR-33 and TASK-13.1 map doctor earnings, payment history, masked destination, Tuesday settlements, details and Wednesday retry to SettlementsModule. The new policy, integration and HTTP suites cover rounding, role and ownership gates, exact accruals, payout attempts, refunds and restart recovery. PEND-05 remains open. [Screen evidence and limitations](FINANCIAL_REQUIREMENTS_MATRIX.md) and [test report](PHASE_13_REPORT.md).
+
+## Phase 14 coverage
+
+FR-25 and TASK-14.1 map the Notification Center, unread badges, notification preferences, device token lifecycle, transactional email dispatch, and `/notifications` realtime updates to `NotificationsModule`. Unit, PostgreSQL/Redis integration, HTTP/Socket.IO E2E, Mailpit, and two-process Redis adapter tests verify idempotency, privacy redaction, preference routing, mandatory security/payment enforcement, device rotation/logout cleanup, and crash recovery. Live Firebase push delivery remains `PENDING_CONFIGURATION` and reminder intervals remain disabled pending product approval. See [Notification Requirements Matrix](NOTIFICATION_REQUIREMENTS_MATRIX.md) and [Phase 14 report](PHASE_14_REPORT.md).

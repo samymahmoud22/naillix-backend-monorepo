@@ -151,3 +151,20 @@ The existing API origin allowlist applies to browser upgrades. Test fixtures sel
 | SETTLEMENT_OPERATORS | Blank. Administrator UUIDs for dispatch requests |
 
 Apply configuration through controlled deployment and restart all API instances consistently. No environment flag enables the test payout adapter. Avoid using the application roles as database owners in production.
+
+## Phase 14 notifications & Firebase FCM configuration
+
+| Variable | Default / Validation | Description |
+|---|---|---|
+| `FIREBASE_PROJECT_ID` | Blank (`PENDING_CONFIGURATION`) | Firebase project ID (all three of `PROJECT_ID`, `CLIENT_EMAIL`, `PRIVATE_KEY` must be set together if not using ADC) |
+| `FIREBASE_CLIENT_EMAIL` | Blank | Firebase Service Account client email |
+| `FIREBASE_PRIVATE_KEY` | Blank | Firebase Service Account PEM private key (`\n`-escaped in env); never commit JSON keys |
+| `FIREBASE_USE_ADC` | `false` | Set `true` on GCP/Cloud Run/GKE to use Application Default Credentials instead of explicit Service Account key |
+| `NOTIFICATION_QUEUE_CONCURRENCY` | `5` (1–50) | BullMQ `notifications-dispatch` worker concurrency |
+| `NOTIFICATION_MAX_ATTEMPTS` | `5` (1–10) | Max retry attempts per delivery before dead-lettering |
+| `NOTIFICATION_JOB_TIMEOUT_MS` | `30000` (5000–120000) | Per-job delivery timeout in milliseconds |
+| `NOTIFICATION_POLL_INTERVAL_MS` | `5000` (1000–60000) | Domain event consumer poll interval (`audit_logs`, `chat_events`) |
+| `NOTIFICATION_RECONCILE_INTERVAL_MS` | `60000` (5000–300000) | Reconciliation sweep interval for undelivered/retryable notifications |
+| `APPOINTMENT_REMINDER_LEAD_MINUTES` | Blank (disabled) | Positive integer (1–10080) enables scheduled appointment reminders; blank keeps reminders disabled pending product approval |
+| `SUBSCRIPTION_EXPIRING_LEAD_DAYS` | Blank (disabled) | Positive integer (1–30) enables subscription expiring reminders; blank keeps reminders disabled pending product approval |
+| `CHAT_SUPPRESS_PUSH_WHEN_ONLINE` | `true` | Suppresses redundant push notifications when the recipient has an active `/notifications` or `/chat` online session |

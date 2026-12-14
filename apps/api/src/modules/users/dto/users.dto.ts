@@ -185,6 +185,21 @@ export class UpdateNotificationPreferencesDto {
   @IsBoolean()
   settlementUpdates?: boolean;
 
+  @ApiPropertyOptional({ example: true, description: 'Optional email notifications toggle' })
+  @IsOptional()
+  @IsBoolean()
+  emailEnabled?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Optional push notifications toggle' })
+  @IsOptional()
+  @IsBoolean()
+  pushEnabled?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Optional in-app notifications toggle' })
+  @IsOptional()
+  @IsBoolean()
+  inAppEnabled?: boolean;
+
   @ApiPropertyOptional({ type: AdminAlertPreferencesDto, description: 'Admin role only' })
   @IsOptional()
   @ValidateNested()
@@ -288,6 +303,15 @@ export class NotificationPreferencesResponseDto {
 
   @ApiProperty({ example: true })
   planReminders!: boolean;
+
+  @ApiProperty({ example: true })
+  emailEnabled!: boolean;
+
+  @ApiProperty({ example: true })
+  pushEnabled!: boolean;
+
+  @ApiProperty({ example: true })
+  inAppEnabled!: boolean;
 
   @ApiPropertyOptional({ example: true })
   consultationRequests?: boolean;

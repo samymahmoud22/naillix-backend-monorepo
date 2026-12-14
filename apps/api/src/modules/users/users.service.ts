@@ -264,6 +264,9 @@ export class UsersService {
           ...(dto.settlementUpdates !== undefined
             ? { settlementUpdates: dto.settlementUpdates }
             : {}),
+          ...(dto.emailEnabled !== undefined ? { emailEnabled: dto.emailEnabled } : {}),
+          ...(dto.pushEnabled !== undefined ? { pushEnabled: dto.pushEnabled } : {}),
+          ...(dto.inAppEnabled !== undefined ? { inAppEnabled: dto.inAppEnabled } : {}),
           ...(mergedAdminAlerts !== undefined ? { adminAlerts: mergedAdminAlerts } : {}),
         },
         update: {
@@ -280,6 +283,9 @@ export class UsersService {
           ...(dto.settlementUpdates !== undefined
             ? { settlementUpdates: dto.settlementUpdates }
             : {}),
+          ...(dto.emailEnabled !== undefined ? { emailEnabled: dto.emailEnabled } : {}),
+          ...(dto.pushEnabled !== undefined ? { pushEnabled: dto.pushEnabled } : {}),
+          ...(dto.inAppEnabled !== undefined ? { inAppEnabled: dto.inAppEnabled } : {}),
           ...(mergedAdminAlerts !== undefined ? { adminAlerts: mergedAdminAlerts } : {}),
         },
       });
@@ -483,6 +489,9 @@ export class UsersService {
       consultationRequests: boolean;
       patientMessages: boolean;
       settlementUpdates: boolean;
+      emailEnabled: boolean;
+      pushEnabled: boolean;
+      inAppEnabled: boolean;
       adminAlerts: unknown;
       updatedAt: Date;
     },
@@ -493,6 +502,9 @@ export class UsersService {
       doctorReplies: prefs.doctorReplies,
       scanResults: prefs.scanResults,
       planReminders: prefs.planReminders,
+      emailEnabled: prefs.emailEnabled,
+      pushEnabled: prefs.pushEnabled,
+      inAppEnabled: prefs.inAppEnabled,
       ...(role === UserRole.doctor
         ? {
             consultationRequests: prefs.consultationRequests,

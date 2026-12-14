@@ -14,6 +14,7 @@ import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SettlementsModule } from './modules/settlements/settlements.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -51,6 +52,7 @@ import { DoctorVerificationModule } from './modules/verification/verification.mo
     PaymentsModule,
     SubscriptionsModule,
     SettlementsModule,
+    NotificationsModule,
     DoctorVerificationModule,
     DoctorsModule,
     HealthModule,

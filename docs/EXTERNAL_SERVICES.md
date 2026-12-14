@@ -81,3 +81,7 @@ Manual subscription checkout and server inquiry reuse the existing payment adapt
 ## Phase 13 provider status
 
 External payment acceptance remains PENDING_CONFIGURATION. Outbound execution remains PENDING_PROVIDER_CONFIGURATION. Paymob Send is a possible separate product subject to merchant enrollment. The application binds a disabled provider. A deterministic adapter exists only in the isolated tests. No transfers, real charges, bank verification or live callback verification occurred. [Official references and acceptance boundaries](PAYOUT_PROVIDER_INTEGRATION.md).
+
+## Phase 14 Firebase Cloud Messaging (FCM) status
+
+Firebase Cloud Messaging integration uses the official `firebase-admin` SDK (`firebase-admin/app` + `firebase-admin/messaging` HTTP v1 `sendEachForMulticast`, chunked at 500 tokens per batch, with APNs/Android platform payloads and permanent vs. retryable error classification). Legacy FCM endpoints are not used. Live push delivery to real Android/iOS devices remains `PENDING_CONFIGURATION` until a Firebase project and Service Account / ADC credentials are provisioned; local development and automated tests use the deterministic fallback provider (`FirebaseFcmPushProvider`). Local transactional emails are verified against Mailpit (`SMTP_HOST=localhost:1025`). See [Firebase FCM Integration](FIREBASE_FCM_INTEGRATION.md) and [Firebase Setup Guide](FIREBASE_SETUP_GUIDE.md).

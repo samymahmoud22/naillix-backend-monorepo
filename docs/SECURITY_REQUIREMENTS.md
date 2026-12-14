@@ -63,3 +63,11 @@ Paid access checks account, role, period and verification at request time. Owner
 ## Phase 13 financial boundaries
 
 Enforce verified Pro ownership on doctor finance routes. Require current-password verification, encrypted IBAN storage and an unchanged destination reference for a batch. Administrator review, approval and dispatch have separate deny-by-default UUID grants. Disallow user-supplied amounts, paid overrides and unauthenticated transfer callbacks. Preserve immutable journal entries, case history and transactionally recorded decisions. [Bank controls](BANK_ACCOUNT_SECURITY.md) and [payout controls](PAYOUT_PROVIDER_INTEGRATION.md).
+
+## Phase 14 notification privacy & device token controls
+
+- **Privacy-Preserving Payloads:** Push notifications, emails, and realtime socket events use pre-approved EN/AR templates with strict parameter allowlists (`DISALLOWED_PARAM_KEYS` blocks medical diagnoses, predictions, confidence scores, raw chat message bodies, clinical notes, national IDs, IBANs, OTPs, JWTs, passwords, and presigned URLs).
+- **Encrypted FCM Token Storage:** Device registration tokens are encrypted at rest with AES-256-GCM and indexed by SHA-256 `tokenHash`. API responses expose only a masked `tokenPreview` and never return plaintext FCM tokens.
+- **Session Binding & Account Switching:** Device tokens are bound to the authenticated user and session (`sessionId`), atomically reassigned on account switch so prior users stop receiving pushes, and automatically deactivated on `POST /auth/logout`, `POST /auth/logout-all`, or permanent FCM invalid-token responses.
+- **Mandatory Alerts Protection:** `security`, `payment`, and `verification` notifications cannot be disabled via `PUT /users/me/notification-preferences`; `securityAndPaymentAlerts` stays enforced `true`.
+- **Realtime Isolation:** Socket.IO `/notifications` enforces JWT authentication, server-assigned `user:<userId>` rooms, and periodic session/status revalidation (revoked, suspended, or deleted sessions are disconnected). See [NOTIFICATION_PRIVACY.md](NOTIFICATION_PRIVACY.md).

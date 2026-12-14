@@ -165,3 +165,7 @@ The Phase 12 API supports manual Plus and Pro purchases, renewals, cancellation 
 ## Doctor earnings and settlements
 
 Phase 13 adds verified consultation accruals, a protected EGP journal, encrypted bank references, financial reporting and weekly settlement preparation. Commission approval and cutoff are unset. External payouts remain PENDING_PROVIDER_CONFIGURATION. Paymob collection acceptance remains PENDING_CONFIGURATION. See the [implementation report](docs/PHASE_13_REPORT.md), [financial API](docs/DOCTOR_SETTLEMENTS_MODULE.md) and [ledger invariants](docs/FINANCIAL_LEDGER_ARCHITECTURE.md).
+
+## Notifications and background delivery
+
+Phase 14 adds centralized in-app notifications, encrypted FCM device registration, bilingual (`en`/`ar`) privacy-preserving templates, BullMQ background delivery and crash reconciliation, Mailpit-verified transactional emails, and `/notifications` Socket.IO real-time updates (112 Swagger paths, 127 operations). Live Firebase Cloud Messaging push delivery remains `PENDING_CONFIGURATION`, and appointment/subscription reminder intervals are disabled by default pending product approval. See [Phase 14 report](docs/PHASE_14_REPORT.md), [Notifications API](docs/NOTIFICATIONS_MODULE.md), [Firebase FCM integration](docs/FIREBASE_FCM_INTEGRATION.md), and [Flutter integration](docs/NOTIFICATION_FLUTTER_INTEGRATION.md).

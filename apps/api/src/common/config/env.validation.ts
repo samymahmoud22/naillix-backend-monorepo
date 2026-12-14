@@ -172,6 +172,26 @@ export const envSchema = z
     FIREBASE_PROJECT_ID: optionalNonEmptyString,
     FIREBASE_CLIENT_EMAIL: optionalNonEmptyString,
     FIREBASE_PRIVATE_KEY: optionalNonEmptyString,
+    FIREBASE_USE_ADC: booleanFromEnv.default(false),
+    NOTIFICATION_QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
+    NOTIFICATION_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    NOTIFICATION_JOB_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+    NOTIFICATION_POLL_INTERVAL_MS: z.coerce.number().int().min(500).max(60000).default(3000),
+    NOTIFICATION_RECONCILE_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(5000)
+      .max(600000)
+      .default(60000),
+    APPOINTMENT_REMINDER_LEAD_MINUTES: z
+      .union([z.literal(''), z.coerce.number().int().positive().max(10080)])
+      .optional()
+      .transform((v) => (typeof v === 'number' ? v : undefined)),
+    SUBSCRIPTION_EXPIRING_LEAD_DAYS: z
+      .union([z.literal(''), z.coerce.number().int().positive().max(30)])
+      .optional()
+      .transform((v) => (typeof v === 'number' ? v : undefined)),
+    CHAT_SUPPRESS_PUSH_WHEN_ONLINE: booleanFromEnv.default(false),
     BOOKING_HOLD_MINUTES: z.coerce.number().int().positive().max(1440).default(15),
     LIVEKIT_API_URL: optionalNonEmptyString,
     VIDEO_TOKEN_TTL_SECONDS: z.coerce.number().int().min(5).max(300).default(60),
@@ -201,6 +221,16 @@ export const envSchema = z
         ctx.addIssue({
           code: 'custom',
           message: 'Invalid Paymob environment or merchant configuration',
+        });
+      }
+    }
+    if (cfg.FIREBASE_CLIENT_EMAIL || cfg.FIREBASE_PRIVATE_KEY) {
+      if (!cfg.FIREBASE_PROJECT_ID || !cfg.FIREBASE_CLIENT_EMAIL || !cfg.FIREBASE_PRIVATE_KEY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['FIREBASE_PROJECT_ID'],
+          message:
+            'FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY must all be set together',
         });
       }
     }

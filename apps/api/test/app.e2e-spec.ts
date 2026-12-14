@@ -115,5 +115,12 @@ describe('Naillix API Bootstrap & Database Health (e2e)', () => {
     expect(
       body.paths?.['/api/v1/admin/doctors/{id}/documents/{documentId}/download'],
     ).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications']).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications/unread-count']).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications/read-all']).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications/devices']).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications/devices/{deviceId}']).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications/{id}']).toBeDefined();
+    expect(body.paths?.['/api/v1/notifications/{id}/read']).toBeDefined();
   });
 });
