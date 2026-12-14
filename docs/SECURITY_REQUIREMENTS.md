@@ -55,3 +55,7 @@ A valid current patient/doctor relationship is required for list, history, posti
 ## Phase 11 financial controls
 
 Enforce an authenticated provider inquiry, immutable server price, verified callback, transaction locks and owner-scoped receipt access. Merchant-specific release checks remain pending. [Financial security](FINANCIAL_SECURITY.md) · [Webhook verification](PAYMENT_WEBHOOK_SECURITY.md).
+
+## Subscription authorization
+
+Paid access checks account, role, period and verification at request time. Ownership and clinical access are checked independently. Price proposals reset confirmation. A financial review is required for a refund or capture without activation. [Security controls](SUBSCRIPTION_SECURITY.md).

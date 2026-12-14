@@ -207,3 +207,7 @@ A staging row in `chat_uploads` exists before a message owns the object. Committ
 ## Phase 11 financial relationships
 
 A patient owns payments and invoice metadata. A payment identifies its consultation via entity type and entity ID, has at most one invoice and can have multiple refund requests. Each refund references its original payment and requesting administrator. The consultation retains its original doctor for later settlement assessment.
+
+## Phase 12 billing relationships
+
+Each subscription payment targets a plan and may identify a previous subscription through renews_id. Its entity_id reserves the next subscription UUID. A verified payment can fund one new subscription period through the unique subscriptions.payment_id foreign key. A period can have several renewal attempts and at most one verified successor. Older rows retain nullable payment links. Payment receipts and refunds keep their existing relationships.

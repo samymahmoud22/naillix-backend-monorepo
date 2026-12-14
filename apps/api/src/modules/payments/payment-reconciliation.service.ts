@@ -1,3 +1,7 @@
+import { activatePeriod } from '../subscriptions/subscription-billing';
+import { SubscriptionClock } from '../subscriptions/subscription-policy';
+import { subscriptionEvent } from '../subscriptions/subscription-events';
+import { lockOwner } from './financial-audit';
 import {
   ConflictException,
   Injectable,
@@ -19,6 +23,7 @@ export class PaymentReconciliationService {
     private cfg: ConfigService,
     private provider: PaymentProviderPort,
     private verifier: WebhookVerificationService,
+    private clock: SubscriptionClock,
   ) {}
   private async inquiry(ref: string, order: string | null, id?: string): Promise<Transaction> {
     try {
@@ -103,6 +108,20 @@ export class PaymentReconciliationService {
     const data = await this.inquiry(referenceCode, p.paymobOrderId, p.providerTxnId ?? undefined);
     await this.apply(p.id, data, 'inquiry', actorId);
   }
+  async recoverSubscription(id: string): Promise<void> {
+    const p = await this.db.payment.findFirst({
+      where: {
+        id,
+        entityType: 'subscription',
+        subscriptionPlanId: { not: null },
+        provider: 'paymob',
+        status: { in: ['pending', 'processing'] },
+      },
+    });
+    if (!p) return;
+    const data = await this.inquiry(p.referenceCode, p.paymobOrderId);
+    await this.apply(p.id, data, 'recovery');
+  }
   private async flag(id: string, reason: string, t: Transaction): Promise<void> {
     await this.db.$transaction(async (tx) => {
       await lockPayment(tx, id);
@@ -133,7 +152,8 @@ export class PaymentReconciliationService {
   }
   private matches(p: Payment, t: Transaction): boolean {
     return (
-      p.entityType === 'consultation' &&
+      (p.entityType === 'consultation' ||
+        (p.entityType === 'subscription' && !!p.subscriptionPlanId)) &&
       p.integrationId === t.integration_id &&
       Number(this.cfg.get('PAYMOB_OWNER_ID')) === t.owner &&
       Number(this.cfg.get('PAYMOB_MERCHANT_ID')) === t.order.merchant.id &&
@@ -154,6 +174,8 @@ export class PaymentReconciliationService {
     child?: string,
   ): Promise<void> {
     await this.db.$transaction(async (tx) => {
+      const initial = await tx.payment.findUniqueOrThrow({ where: { id } });
+      if (initial.entityType === 'subscription') await lockOwner(tx, initial.userId);
       await lockPayment(tx, id);
       const p = await tx.payment.findUniqueOrThrow({ where: { id } });
       const fingerprint = [
@@ -187,7 +209,9 @@ export class PaymentReconciliationService {
         return this.review(tx, id, 'different_transaction', t);
       if (t.pending || !t.success || t.error_occured) {
         if (captured) return this.review(tx, id, 'capture_state_conflict', t);
-        if (!t.pending && p.status !== 'failed') {
+        if (!t.pending && p.status !== 'failed' && p.status !== 'cancelled') {
+          if (p.renewsId)
+            await subscriptionEvent(tx, p.entityId, 'renewal_failed', { paymentId: id });
           await tx.payment.update({ where: { id }, data: { status: 'failed' } });
           await financialEvent(tx, 'payment.failed', id, { transaction: String(t.id) });
         }
@@ -201,39 +225,50 @@ export class PaymentReconciliationService {
       )
         return this.review(tx, id, 'refund_amount_conflict', t);
       if (!captured) {
-        await tx.$queryRaw`SELECT id FROM consultations WHERE id=${p.entityId}::uuid FOR UPDATE`;
-        const now = new Date();
-        const active =
-          refunded === 0
-            ? await tx.consultation.updateMany({
-                where: {
-                  id: p.entityId,
-                  patientId: p.userId,
-                  type: { in: ['video', 'clinic'] },
-                  feeEgp: p.amountEgp,
-                  status: 'pending_payment',
-                  holdExpiresAt: { gt: now },
-                  scheduledAt: { gt: now },
-                },
-                data: { status: 'pending', bookingVersion: { increment: 1 } },
-              })
-            : { count: 0 };
-        if (active.count)
-          await recordBookingEvent(tx, p.entityId, 'appointment.confirmed', null, {
-            paymentId: p.id,
-          });
+        let now = this.clock.now();
+        let activated = false;
+        const subscription = p.entityType === 'subscription';
+        const reason = subscription
+          ? 'subscription_activation_review'
+          : 'capture_without_reservation';
+        if (subscription) {
+          activated = refunded === 0 && (await activatePeriod(tx, p, now));
+        } else {
+          await tx.$queryRaw`SELECT id FROM consultations WHERE id=${p.entityId}::uuid FOR UPDATE`;
+          now = this.clock.now();
+          const updated =
+            refunded === 0
+              ? await tx.consultation.updateMany({
+                  where: {
+                    id: p.entityId,
+                    patientId: p.userId,
+                    type: { in: ['video', 'clinic'] },
+                    feeEgp: p.amountEgp,
+                    status: 'pending_payment',
+                    holdExpiresAt: { gt: now },
+                    scheduledAt: { gt: now },
+                  },
+                  data: { status: 'pending', bookingVersion: { increment: 1 } },
+                })
+              : { count: 0 };
+          activated = updated.count === 1;
+          if (activated)
+            await recordBookingEvent(tx, p.entityId, 'appointment.confirmed', null, {
+              paymentId: p.id,
+            });
+        }
         await tx.payment.update({
           where: { id },
           data: {
             status: 'successful',
             providerTxnId: String(t.id),
             paymobOrderId: String(t.order.id),
-            verifiedAt: active.count ? now : null,
-            reviewReason: active.count ? null : 'capture_without_reservation',
+            verifiedAt: activated ? now : null,
+            reviewReason: activated ? null : reason,
           },
         });
-        await financialEvent(tx, 'payment.confirmed', id, { activated: Boolean(active.count) });
-        if (!active.count) await this.review(tx, id, 'capture_without_reservation', t);
+        await financialEvent(tx, 'payment.confirmed', id, { activated });
+        if (!activated) await this.review(tx, id, reason, t);
         await tx.invoice.create({
           data: { paymentId: id, userId: p.userId, invoiceNumber: 'NLX-' + id },
         });
@@ -265,7 +300,13 @@ export class PaymentReconciliationService {
           totalMinor: refunded,
           ...(child ? { transaction: child } : {}),
         });
-        if (!matched) await this.review(tx, id, 'external_refund', t);
+        if (p.entityType === 'subscription') {
+          await subscriptionEvent(tx, p.entityId, 'refund_review', {
+            paymentId: id,
+            refundedMinor: refunded,
+          });
+          await this.review(tx, id, 'subscription_refund_review', t);
+        } else if (!matched) await this.review(tx, id, 'external_refund', t);
       }
     });
   }

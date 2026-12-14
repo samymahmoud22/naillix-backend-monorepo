@@ -686,6 +686,7 @@ model Plan {
   updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   subscriptions Subscription[]
+  orders Payment[]
 
   @@index([targetRole, isActive])
   @@map("plans")
@@ -712,6 +713,10 @@ model PaymentMethodRecord {
 }
 
 model Subscription {
+  paymentId String? @unique @map("payment_id") @db.Uuid
+  payment Payment? @relation("PeriodPayment",fields:[paymentId],references:[id],onDelete:Restrict)
+  renewalOrders Payment[] @relation("RenewalSource")
+  cancellationReason String? @map("cancellation_reason") @db.VarChar(40)
   id                 String             @id @default(uuid()) @db.Uuid
   userId             String             @map("user_id") @db.Uuid
   planId             String             @map("plan_id") @db.Uuid
@@ -752,6 +757,14 @@ model PaymentRefund {
 }
 
 model Payment {
+  subscriptionPlanId String? @map("subscription_plan_id") @db.Uuid
+  subscriptionPlan Plan? @relation(fields:[subscriptionPlanId],references:[id],onDelete:Restrict)
+  subscriptionCode String? @map("subscription_code") @db.VarChar(50)
+  billingInterval PlanBillingInterval? @map("billing_interval")
+  renewsId String? @map("renews_id") @db.Uuid
+  renews Subscription? @relation("RenewalSource",fields:[renewsId],references:[id],onDelete:Restrict)
+  checkoutExpiresAt DateTime? @map("checkout_expires_at") @db.Timestamptz(6)
+  period Subscription? @relation("PeriodPayment")
   checkoutKey String? @map("checkout_key") @db.Uuid
   integrationId Int? @map("integration_id")
   reviewReason String? @map("review_reason") @db.VarChar(64)

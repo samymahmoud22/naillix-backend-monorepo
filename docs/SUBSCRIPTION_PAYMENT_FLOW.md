@@ -1,0 +1,9 @@
+# Subscription payments and investigation
+
+1. Reserve under the member's PostgreSQL row lock. Validate role, availability, confirmed price, currency, account, phone, interval, same-plan renewal and overlap. Hold a shared lock on the plan during the snapshot.
+2. Save the reference, subscription purpose, future period UUID, amount, plan code and interval. A partial index admits one pending or processing subscription payment per user. Repeating a request key returns the original operation. A conflicting request returns 409.
+3. Use the Phase 11 provider, shared hosted checkout URL cache and payment history. A timeout keeps the payment reference. Reconciliation can inquire by order or merchant reference.
+4. A verified webhook or authenticated inquiry checks the order, transaction, integration, merchant, environment, amount and currency. Confirmation locks the owner before the payment. Capture, eligible period creation, event and receipt commit together. A unique payment foreign key prevents duplicate activation.
+5. Review late, conflicting or refunded captures with the administrative payment endpoints. A capture without an eligible period still receives a receipt. The worker checks payment-linked records against expected period length, ownership, reference and capture evidence. A missing callback is queried after the first minute. Repeated evidence produces one review entry for each issue.
+
+For investigation use GET /admin/payments/reviews and GET /admin/payments/:ref. Compare the immutable order, merchant dashboard and invoice. POST /admin/payments/:ref/reconcile invokes the existing server inquiry. Correct inconsistent legacy data only through an authorized audited process. Investigate a verified refund against the original capture. The ledger records the amount and flags the entitlement decision for the business owner. Access revocation, proration and compensation policies remain open.

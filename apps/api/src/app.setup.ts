@@ -13,7 +13,14 @@ export function configureApp(app: INestApplication): void {
   app.useWebSocketAdapter(new ChatIoAdapter(app, app.get(ChatTransport)));
   app.useLogger(app.get(Logger));
   app.use(
-    ['/api/v1/conversations', '/api/v1/payments', '/api/v1/admin/payments', '/api/v1/billing'],
+    [
+      '/api/v1/conversations',
+      '/api/v1/payments',
+      '/api/v1/admin/payments',
+      '/api/v1/billing',
+      '/api/v1/subscriptions',
+      '/api/v1/admin/plans',
+    ],
     (_req: Request, res: Response, next: NextFunction) => {
       res.setHeader('Cache-Control', 'private, no-store');
       next();

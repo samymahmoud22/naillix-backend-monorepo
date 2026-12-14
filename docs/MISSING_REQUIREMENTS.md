@@ -60,3 +60,7 @@ The permitted post-consultation messaging duration remains open. The default act
 ## Phase 11 merchant and product decisions
 
 Sandbox credentials, enabled Egyptian rails, public test callback, token consent and retention, merchant tax receipt requirements, late-capture compensation and cancellation refund rules await confirmation. Individual AI report pricing versus Plus entitlement, recurring billing and doctor settlement rules remain open. [Acceptance checklist](PAYMOB_SANDBOX_SETUP.md).
+
+## Phase 12 open decisions
+
+PEND-01 and PEND-02 remain open for standalone report sales, quotas and the commercial prices. Merchant onboarding, consent for recurring payment, reminder timing, upgrades, credits, proration, immediate termination, refund consequences and continuity of paid care after Pro expiry require decisions. Current cancellation preserves access until the exclusive end. TASK-07.2 remains pending. [Renewal rules](SUBSCRIPTION_RENEWAL_POLICY.md).

@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { currentSubscriptionPeriod } from '../policies/subscription-period';
+import { EntitlementService } from '../../modules/subscriptions/entitlement.service';
 import type { Request } from 'express';
 import { REQUIRE_ACTIVE_SUBSCRIPTION_KEY } from '../decorators/active-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
@@ -53,7 +53,7 @@ export class ActiveSubscriptionGuard implements CanActivate {
     const activeSubs = await this.prismaService.subscription.findMany({
       where: {
         userId,
-        ...currentSubscriptionPeriod(now),
+        OR: [EntitlementService.where('plus', now), EntitlementService.where('pro', now)],
       },
       select: {
         id: true,

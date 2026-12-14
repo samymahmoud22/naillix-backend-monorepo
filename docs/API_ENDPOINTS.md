@@ -108,13 +108,16 @@ The [booking contract](APPOINTMENTS_MODULE.md) covers history, pagination and re
 ## 7. Subscriptions, Paymob Payments & Billing
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/plans` | Public | List plans (`Naillix Plus`: 199/mo, 1,790/yr; `Naillix Pro`: 599/mo, 5,390/yr; `AI Report`: 149 EGP one-time) |
-| `GET` | `/subscriptions/me` | Patient / Doctor | Current subscription status, renewal date, saved card |
-| `POST` | `/subscriptions/cancel` | Patient / Doctor | Cancel subscription (retains access until `currentPeriodEnd`) |
-| `PUT` | `/subscriptions/me/payment-method` | Patient / Doctor | Update saved Paymob tokenized card for auto-renewals |
+| `GET` | `/plans`, `/plans/:code` | Public | Free, monthly and annual catalog, role filter, candidate prices and availability |
+| `GET` | `/subscriptions/me`, `/subscriptions/history` | Patient / Doctor | Own feature access, paid periods, renewal eligibility, pending reference and receipts |
+| `POST` | `/subscriptions/checkout`, `/subscriptions/renew` | Patient / Doctor | Start a purchase or manual same-plan renewal with server pricing |
+| `POST` | `/subscriptions/cancel` | Patient / Doctor | Retain paid access through the end of the selected period |
+| `PUT` | `/subscriptions/me/payment-method` | Patient / Doctor | Select an owned saved payment reference |
+| `GET` | `/admin/plans` | Admin | Paid catalog including disabled plans |
+| `PATCH` | `/admin/plans/:code` | Admin | Enable or disable sales and propose prices. [Subscription contract](SUBSCRIPTIONS_MODULE.md) |
 | `GET` | `/billing/invoices` | Patient / Doctor | List subscription billing history |
-| `GET` | `/billing/invoices/:id` | Patient / Doctor | Get invoice detail (`NLX-2026-1127`) or download PDF |
-| `POST` | `/payments/checkout` | Patient / Doctor | Initiate Paymob payment (`bank_card`, `mobile_wallet`, `aman`, `masary`, `valu`) |
+| `GET` | `/billing/invoices/:id`, `/billing/invoices/:id/pdf` | Patient / Doctor | Get own receipt detail or download PDF |
+| `POST` | `/payments/checkout` | Patient | Initiate consultation payment (`bank_card`, `mobile_wallet`, `aman`, `masary`, `valu`) |
 | `POST` | `/payments/paymob/webhook` | Paymob Server | HMAC-verified, idempotent payment/refund webhook |
 | `GET` | `/payments/:referenceCode` | Authenticated | Payment outcome & receipt (`NLX-2026-004871`) |
 

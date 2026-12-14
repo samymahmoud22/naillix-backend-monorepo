@@ -73,3 +73,7 @@ Self-hosted LiveKit is verified for local development. Production selection is t
 ## Paymob implementation status
 
 The server implements intention creation, hosted checkout, signed transaction callbacks, authenticated inquiry, and sandbox refund submission. Merchant-specific acceptance is `PENDING_CONFIGURATION`. Existing saved references can be managed locally. Token enrollment needs the merchant configuration. [Provider exchanges and references](PAYMOB_INTEGRATION.md).
+
+## Phase 12 providers
+
+Manual subscription checkout and server inquiry reuse the existing payment adapter. Paymob remains PENDING_CONFIGURATION. New token enrollment, automatic billing and reminder delivery await merchant setup or product approval. BullMQ schedules expiration and reconciliation. Audit records provide a durable source for Phase 14 notifications.

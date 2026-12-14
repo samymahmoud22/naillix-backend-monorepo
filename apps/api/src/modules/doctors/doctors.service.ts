@@ -5,7 +5,6 @@ import {
   DoctorVerificationStatus,
   Prisma,
   ScanReviewStatus,
-  SubscriptionStatus,
   UserStatus,
 } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
@@ -14,7 +13,7 @@ import {
   PermissionAction,
 } from '../../common/policies/authorization-policy.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { currentSubscriptionPeriod } from '../../common/policies/subscription-period';
+import { EntitlementService } from '../subscriptions/entitlement.service';
 import {
   AVATAR_OBJECT_STORAGE_PORT,
   IAvatarObjectStoragePort,
@@ -112,9 +111,7 @@ export class DoctorsService {
         this.prismaService.subscription.count({
           where: {
             userId: currentUser.id,
-            planCode: { startsWith: 'naillix_pro' },
-            status: { in: [SubscriptionStatus.active, SubscriptionStatus.canceled] },
-            currentPeriodEnd: { gt: now },
+            ...EntitlementService.where('pro', now),
           },
         }),
         this.prismaService.consultation.groupBy({
@@ -660,8 +657,7 @@ export class DoctorsService {
           emailVerifiedAt: { not: null },
           subscriptions: {
             some: {
-              planCode: { startsWith: 'naillix_pro' },
-              ...currentSubscriptionPeriod(now),
+              ...EntitlementService.where('pro', now),
             },
           },
         },

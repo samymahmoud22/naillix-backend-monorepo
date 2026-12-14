@@ -110,16 +110,8 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<{
     referencePlans.map((plan) =>
       client.plan.upsert({
         where: { code: plan.code },
-        update: {
-          nameEn: plan.nameEn,
-          nameAr: plan.nameAr,
-          targetRole: plan.targetRole,
-          billingInterval: plan.billingInterval,
-          priceEgp: plan.priceEgp,
-          features: plan.features,
-          isActive: true,
-          isPriceConfirmed: false,
-        },
+        // Re-seeding must preserve catalog decisions made by an administrator.
+        update: {},
         create: {
           code: plan.code,
           nameEn: plan.nameEn,
@@ -280,7 +272,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<{
   }
 
   const existingDoctorSub = await client.subscription.findFirst({
-    where: { userId: verifiedDoctor.id, status: SubscriptionStatus.active },
+    where: { userId: verifiedDoctor.id, planId: proMonthlyPlan.id },
   });
   if (!existingDoctorSub) {
     const tokenizedCard = await client.paymentMethodRecord.create({

@@ -26,6 +26,6 @@ All paths are relative to `/api/v1`. Authenticated reads return explicit ledger 
 
 The receipt identifies the original payment and current refunded amount. Tax registration, tax calculations and compliant tax-invoice issuance need merchant and jurisdictional requirements.
 
-## Later phases
+## Subscription billing and later phases
 
-The existing PaymentEntityType distinguishes consultation, subscription and ai_report. Only consultation checkout has an approved price source in this release. The existing AI report entitlement policy continues to govern report and PDF access. Phase 12 can reference the ledger via entityType/entityId after plan and renewal approval. Phase 13 can join consultation.doctorId and paymentId, the snapshotted fee and cumulative refund for settlement assessment. Commissions and settlement eligibility rules require approval.
+The existing PaymentEntityType distinguishes consultation, subscription and ai_report. Only consultation checkout currently has an approved price source. [Subscription checkout](SUBSCRIPTION_PAYMENT_FLOW.md) uses the same ledger, provider and receipts and requires confirmed pricing. The [report policy](ENTITLEMENT_ARCHITECTURE.md) covers both report and PDF access. Phase 13 can join consultation.doctorId and paymentId, the snapshotted fee and cumulative refund for settlement assessment. Commissions and settlement eligibility rules require approval.

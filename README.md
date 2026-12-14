@@ -157,3 +157,7 @@ Patients and assigned doctors can exchange text and private images during an eli
 ## Payments and billing
 
 Phase 11 adds consultation checkout, signed Paymob callbacks, payment reconciliation, administrative sandbox refunds and owner-scoped receipts. Merchant acceptance is `PENDING_CONFIGURATION`. [Payment API](docs/PAYMENTS_MODULE.md) · [Flutter integration](docs/PAYMENT_FLUTTER_INTEGRATION.md) · [Phase 11 report](docs/PHASE_11_REPORT.md).
+
+## Subscriptions and entitlements
+
+The Phase 12 API supports manual Plus and Pro purchases, renewals, cancellation through the paid end and shared access checks. Merchant acceptance is PENDING_CONFIGURATION and seeded prices await approval. [API guide](docs/SUBSCRIPTIONS_MODULE.md) · [Access matrix](docs/ENTITLEMENT_PERMISSIONS_MATRIX.md) · [Phase 12 verification](docs/PHASE_12_REPORT.md).

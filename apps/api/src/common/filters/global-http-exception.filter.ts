@@ -41,7 +41,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     if (
       statusCode >= 500 &&
-      /^\/api\/v1\/(?:scans|consultations|video|conversations|payments|billing|admin\/payments)(?:[/?]|$)/.test(
+      /^\/api\/v1\/(?:scans|consultations|video|conversations|payments|billing|subscriptions|admin\/plans|admin\/payments)(?:[/?]|$)/.test(
         request.url ?? '',
       )
     ) {

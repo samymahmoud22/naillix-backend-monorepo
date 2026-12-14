@@ -1,3 +1,4 @@
+import { EntitlementService } from '../subscriptions/entitlement.service';
 import { ThreadId, ThreadPage, ThreadSummary } from './chat-response.dto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -32,8 +33,7 @@ export class ConversationService {
  WHERE ${field}=${actor.id}::uuid AND ${match}
  AND patient.status='active' AND patient.deleted_at IS NULL AND patient.email_verified_at IS NOT NULL
  AND doctor.status='active' AND doctor.deleted_at IS NULL AND doctor.email_verified_at IS NOT NULL
- AND EXISTS(SELECT 1 FROM subscriptions s WHERE s.user_id=c.doctor_id AND starts_with(s.plan_code,'naillix_pro')
- AND s.status IN ('active','canceled') AND s.current_period_start<=now() AND s.current_period_end>now())
+ AND ${EntitlementService.proSql(Prisma.sql`c.doctor_id`)}
  AND EXISTS(SELECT 1 FROM payments p WHERE ${verifiedPayment})
  AND ((c.status='scheduled' AND c.scheduled_at<=now() AND c.scheduled_at+c.duration_min*interval '1 minute'>now())
  OR (c.status='completed' AND c.completed_at<=now() AND c.completed_at+${minutes}*interval '1 minute'>now()))`;

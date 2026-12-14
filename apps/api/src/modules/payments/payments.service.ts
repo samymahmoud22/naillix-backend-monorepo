@@ -1,4 +1,4 @@
-import type { AuditLog } from '@prisma/client';
+import type { Payment, AuditLog } from '@prisma/client';
 export type ReviewEvent = Pick<AuditLog, 'id' | 'targetId' | 'action' | 'metadata' | 'createdAt'>;
 import {
   Injectable,
@@ -38,7 +38,11 @@ export class PaymentsService {
           1000,
       );
       if (previous) {
-        if (previous.entityId !== visit.id || previous.method !== input.method)
+        if (
+          previous.entityType !== 'consultation' ||
+          previous.entityId !== visit.id ||
+          previous.method !== input.method
+        )
           throw new ConflictException('Conflicting checkout request');
         return {
           existing: true,
@@ -82,7 +86,14 @@ export class PaymentsService {
       await financialEvent(tx, 'payment.initiated', p.id, {}, actor.id);
       return { existing: false, p, seconds, phone };
     });
+    return this.openCheckout(actor, plan);
+  }
+  async openCheckout(
+    actor: AuthenticatedUser,
+    plan: { p: Payment; seconds: number; existing: boolean; phone?: string | null },
+  ): Promise<CheckoutResponse> {
     const { p, seconds } = plan;
+    if (p.userId !== actor.id) throw new NotFoundException();
     const key = 'pay:checkout:' + p.id;
     if (plan.existing)
       return {
@@ -111,19 +122,17 @@ export class PaymentsService {
         if (!changed.count) throw new ConflictException();
         await financialEvent(tx, 'payment.intention_created', p.id);
       });
-      const [current, visit] = await Promise.all([
-        this.db.payment.findUniqueOrThrow({ where: { id: p.id } }),
-        this.db.consultation.findUniqueOrThrow({ where: { id: p.entityId } }),
-      ]);
-      const remaining = Math.floor(
-        (Math.min(visit.holdExpiresAt?.getTime() ?? 0, visit.scheduledAt.getTime()) - Date.now()) /
-          1000,
-      );
-      const available =
-        remaining > 0 &&
-        visit.status === 'pending_payment' &&
-        current.status === 'pending' &&
-        !current.reviewReason;
+      const current = await this.db.payment.findUniqueOrThrow({ where: { id: p.id } });
+      let deadline = current.checkoutExpiresAt?.getTime() ?? 0;
+      if (p.entityType === 'consultation') {
+        const visit = await this.db.consultation.findUniqueOrThrow({ where: { id: p.entityId } });
+        deadline =
+          visit.status === 'pending_payment'
+            ? Math.min(visit.holdExpiresAt?.getTime() ?? 0, visit.scheduledAt.getTime())
+            : 0;
+      }
+      const remaining = Math.min(seconds, Math.floor((deadline - Date.now()) / 1000));
+      const available = remaining > 0 && current.status === 'pending' && !current.reviewReason;
       if (available) await this.redis.setWithTtl(key, result.url, remaining);
       return {
         reference: p.referenceCode,

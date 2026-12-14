@@ -88,7 +88,7 @@
 ### Phase 12 — Subscriptions
 - **TASK-12.1:** Implement `/plans`, `/subscriptions/me`, `/subscriptions/cancel` (retains access until `current_period_end`), `PUT /subscriptions/me/payment-method`, and daily expiry BullMQ job.
   - **Deps:** TASK-11.1 | **Files:** `apps/api/src/modules/subscriptions/*`
-  - **Acceptance:** Canceled subscription remains active until `current_period_end`, then expires cleanly. | **Tests:** Subscription lifecycle tests. | **Status:** `TODO`
+  - **Acceptance:** Canceled subscription remains active until `current_period_end`, then expires cleanly. | **Tests:** Subscription lifecycle tests. | **Status:** Core implemented. Merchant verification `PENDING_CONFIGURATION`, commercial approval pending. [Phase 12 report](PHASE_12_REPORT.md).
 
 ### Phase 13 — Doctor Settlements
 - **TASK-13.1:** Implement `/doctors/me/earnings`, `/doctors/me/payments`, and weekly Tuesday settlement batch + Wednesday retry job (`[PENDING PEND-05]` bank payout rail).

@@ -67,3 +67,7 @@ Patient Messages (page 01 section 4) and Doctor Schedule/Messages (page 01 secti
 | Merchant acceptance, token enrollment | Egyptian test account configuration | PENDING_CONFIGURATION |
 
 [Phase 11 verification](PHASE_11_REPORT.md).
+
+## Phase 12 coverage
+
+TASK-12.1 and FR-26 through FR-30 map mobile purchase, yearly, cancellation, invoice and method screens to the plans and subscriptions controllers, payment confirmation, EntitlementService and SubscriptionRecovery. The subscription policy, integration and E2E suites cover calendar arithmetic, ownership, verified activation, replay, expiry, renewal, cancellation and admin controls. [Catalog](SUBSCRIPTION_PLANS_MATRIX.md) · [API contract](SUBSCRIPTIONS_MODULE.md).

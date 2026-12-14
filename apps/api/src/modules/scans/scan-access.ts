@@ -1,3 +1,4 @@
+import { EntitlementService } from '../subscriptions/entitlement.service';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { verifiedPayment } from '../consultations/consultation-policy';
@@ -9,28 +10,14 @@ export abstract class ReportEntitlements {
 }
 @Injectable()
 export class ScanAccess extends ReportEntitlements {
-  constructor(private readonly db: PrismaService) {
+  constructor(
+    private readonly db: PrismaService,
+    private readonly entitlements: EntitlementService,
+  ) {
     super();
   }
-  private async subscribed(
-    id: string,
-    plan: 'plus' | 'pro',
-    db: Prisma.TransactionClient = this.db,
-  ): Promise<boolean> {
-    const now = new Date();
-    return !!(await db.subscription.findFirst({
-      where: {
-        userId: id,
-        planCode: { in: [`naillix_${plan}_monthly`, `naillix_${plan}_yearly`] },
-        status: { in: ['active', 'canceled'] },
-        currentPeriodStart: { lte: now },
-        currentPeriodEnd: { gt: now },
-      },
-      select: { id: true },
-    }));
-  }
   async canRead(id: string, unlocked: boolean): Promise<boolean> {
-    return unlocked || this.subscribed(id, 'plus');
+    return this.entitlements.report(id, unlocked);
   }
   async scope(
     actor: AuthenticatedUser,
@@ -41,7 +28,7 @@ export class ScanAccess extends ReportEntitlements {
     if (
       actor.role === 'doctor' &&
       actor.doctorVerificationStatus === 'verified' &&
-      (await this.subscribed(actor.id, 'pro', db))
+      (await this.entitlements.has(actor.id, 'pro', db))
     ) {
       const owner = await db.nailScan.findUnique({
         where: { id: scanId },

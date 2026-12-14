@@ -133,3 +133,7 @@ The existing API origin allowlist applies to browser upgrades. Test fixtures sel
 ## Paymob Egypt configuration
 
 `PAYMOB_MODE` defaults to `disabled`. Sandbox requires a nonproduction process, test keys, the positive transaction owner `PAYMOB_OWNER_ID` and merchant profile `PAYMOB_MERCHANT_ID`, the card integration ID and an HTTPS `PAYMOB_CALLBACK_URL`. Live mode requires production and live key prefixes. Set `PAYMOB_API_KEY`, `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_INTEGRATION_CARD_ID` and the merchant-enabled optional `PAYMOB_INTEGRATION_WALLET_ID`, `PAYMOB_INTEGRATION_AMAN_ID`, `PAYMOB_INTEGRATION_MASARY_ID`, `PAYMOB_INTEGRATION_VALU_ID`. The existing generic kiosk ID is reserved. [Sandbox setup](PAYMOB_SANDBOX_SETUP.md).
+
+## Phase 12 subscription configuration
+
+`SUBSCRIPTION_CHECKOUT_SECONDS` sets the local checkout lifetime from 60 to 3600 seconds, default 1800. `PLUS_REPORT_ACCESS` defaults to true to preserve the existing Plus report path. Set it to false to require an existing per-scan unlock for full patient reports. Configure the existing Paymob credentials separately for merchant acceptance. Worker processes share the existing isolated Redis configuration.

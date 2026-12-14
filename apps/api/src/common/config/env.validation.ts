@@ -117,6 +117,8 @@ export const envSchema = z
     SCAN_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(8).default(3),
     SCAN_JOB_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
 
+    SUBSCRIPTION_CHECKOUT_SECONDS: z.coerce.number().int().min(60).max(3600).default(1800),
+    PLUS_REPORT_ACCESS: booleanFromEnv.default(true),
     // Paymob
     PAYMOB_MODE: z.enum(['disabled', 'sandbox', 'live']).default('disabled'),
     PAYMOB_OWNER_ID: optionalNonEmptyString,

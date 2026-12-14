@@ -13,6 +13,7 @@ import { RefundService } from './refund.service';
 import { BillingService } from './billing.service';
 @Module({
   controllers: [PaymentsController, WebhookController, BillingController, AdminPaymentsController],
+  exports: [PaymentsService, PaymentProviderPort, PaymentReconciliationService],
   providers: [
     PaymentsService,
     WebhookVerificationService,

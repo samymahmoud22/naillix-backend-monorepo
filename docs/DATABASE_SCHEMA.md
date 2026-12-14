@@ -346,3 +346,7 @@ Migration `20261212131500_chat_membership` validates historical sender membershi
 ## Phase 11 ledger extensions
 
 Migration `20261212150000_payments` adds nullable `checkout_key`, `integration_id` and `review_reason` to payments. The scoped checkout key, one intent per purpose and entity, provider order and existing unique capture ID constrain duplicates. Payment refunds store a request key, administrator, baseline and requested minor units, creation time and resolution state. PostgreSQL allows one pending or review reservation per payment. Original and refunded amounts remain Decimal(10,2).
+
+## Phase 12 subscription periods
+
+Migration `20261214120000_subscription_periods` adds nullable fields to preserve legacy records. Subscription checkouts store subscription_plan_id, subscription_code, billing_interval, renews_id and checkout_expires_at on the payment. The existing amount_egp column is the original EGP price. New paid periods link through subscriptions.payment_id with a unique foreign key. cancellation_reason stores a bounded reason code. The original positive-length check is retained. PostgreSQL partial unique indexes restrict open checkout per owner and applied renewal per predecessor.
