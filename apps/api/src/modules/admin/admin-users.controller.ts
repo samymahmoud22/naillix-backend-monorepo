@@ -23,6 +23,7 @@ import {
   RequireAdminPermissions,
 } from './admin-permissions';
 import { AdminUsersService } from './admin-users.service';
+import { RequireRecentMfa } from './recent-mfa.guard';
 import { AdminAccountStatusMutationDto, AdminListPatientsQueryDto } from './dto/admin.dto';
 
 @ApiTags('Admin Users & Accounts')
@@ -54,6 +55,7 @@ export class AdminUsersController {
   }
 
   @Post('accounts/:id/suspend')
+  @RequireRecentMfa()
   @HttpCode(HttpStatus.OK)
   @RequireAdminPermissions(AdminPermission.ACCOUNTS_SUSPEND)
   @ApiOperation({
@@ -70,6 +72,7 @@ export class AdminUsersController {
   }
 
   @Post('accounts/:id/reactivate')
+  @RequireRecentMfa()
   @HttpCode(HttpStatus.OK)
   @RequireAdminPermissions(AdminPermission.ACCOUNTS_SUSPEND)
   @ApiOperation({ summary: 'Reactivate a suspended account with an audited reason' })

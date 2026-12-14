@@ -233,6 +233,8 @@ model User {
   revokedAdminInvitations AdminInvitation[]       @relation("AdminInvitationRevoker")
   accountStatusHistory    AccountStatusHistory[]  @relation("AccountStatusTarget")
   actedStatusChanges      AccountStatusHistory[]  @relation("AccountStatusActor")
+  adminMfaCredential      AdminMfaCredential?
+  adminMfaRecoveryCodes   AdminMfaRecoveryCode[]
 
   @@index([role, status])
   @@index([deletedAt])
@@ -1159,4 +1161,39 @@ model AccountStatusHistory {
   @@index([userId, createdAt(sort: Desc)])
   @@index([actorId, createdAt(sort: Desc)])
   @@map("account_status_history")
+}
+
+// ----------------------------------------------------------------------------
+// Phase 16 — Administrator TOTP MFA & Single-Use Recovery Codes
+// ----------------------------------------------------------------------------
+
+model AdminMfaCredential {
+  userId           String    @id @map("user_id") @db.Uuid
+  secretCiphertext String    @map("secret_ciphertext") @db.Text
+  isEnabled        Boolean   @default(false) @map("is_enabled")
+  enrolledAt       DateTime? @map("enrolled_at") @db.Timestamptz(6)
+  lastVerifiedAt   DateTime? @map("last_verified_at") @db.Timestamptz(6)
+  lastUsedStep     BigInt?   @map("last_used_step")
+  failedAttempts   Int       @default(0) @map("failed_attempts") @db.SmallInt
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_mfa_credentials")
+}
+
+model AdminMfaRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.Char(64)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([userId, usedAt])
+  @@map("admin_mfa_recovery_codes")
 }

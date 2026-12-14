@@ -1,23 +1,37 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ConsultationStatus, DoctorVerificationStatus, UserRole, UserStatus } from '@prisma/client';
+import {
+  ConsultationStatus,
+  DoctorVerificationStatus,
+  OAuthProvider,
+  UserRole,
+  UserStatus,
+} from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import {
   AuthorizationPolicyService,
   PermissionAction,
 } from '../../common/policies/authorization-policy.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { RedisService } from '../../common/redis/redis.service';
 import {
   AVATAR_OBJECT_STORAGE_PORT,
   IAvatarObjectStoragePort,
 } from '../../common/storage/avatar-storage.port';
 import { PasswordService } from '../auth/password.service';
+import {
+  APPLE_OAUTH_VERIFIER,
+  GOOGLE_OAUTH_VERIFIER,
+  IOAuthProviderVerifier,
+} from '../auth/providers/oauth-verifier.interface';
 import { SessionClientMeta, TokenSessionService } from '../auth/token-session.service';
 import type {
   DeleteAccountDto,
@@ -57,6 +71,14 @@ export class UsersService {
     private readonly tokenSessionService: TokenSessionService,
     @Inject(AVATAR_OBJECT_STORAGE_PORT)
     private readonly avatarStorage: IAvatarObjectStoragePort,
+    @Optional()
+    private readonly redisService?: RedisService,
+    @Optional()
+    @Inject(GOOGLE_OAUTH_VERIFIER)
+    private readonly googleVerifier?: IOAuthProviderVerifier,
+    @Optional()
+    @Inject(APPLE_OAUTH_VERIFIER)
+    private readonly appleVerifier?: IOAuthProviderVerifier,
   ) {}
 
   async updatePersonalInfo(
@@ -346,10 +368,56 @@ export class UsersService {
       if (!passwordValid) {
         throw new UnauthorizedException('Current password is incorrect');
       }
-    } else if (dto.confirmationText !== 'DELETE') {
-      throw new BadRequestException(
-        'Confirmation text "DELETE" is required for OAuth-only account deletion',
-      );
+    } else {
+      // TASK-04.3: Passwordless OAuth accounts require verified recent OAuth reauthentication.
+      // Typed "DELETE" text alone is strictly rejected.
+      if (!dto.reauthProvider || !dto.reauthIdToken) {
+        throw new BadRequestException(
+          'Verified recent OAuth reauthentication (reauthProvider and reauthIdToken) is required for passwordless account deletion',
+        );
+      }
+
+      const verifier =
+        dto.reauthProvider === OAuthProvider.google ? this.googleVerifier : this.appleVerifier;
+      if (!verifier || !verifier.isConfigured()) {
+        throw new UnauthorizedException(
+          `OAuth reauthentication provider '${dto.reauthProvider}' is not configured`,
+        );
+      }
+
+      // Replay protection on the OAuth reauth token
+      const tokenDigest = createHash('sha256').update(dto.reauthIdToken).digest('hex');
+      if (this.redisService) {
+        const fresh = await this.redisService.setNxWithTtl(
+          `oauth:reauth:used:${tokenDigest}`,
+          user.id,
+          600,
+        );
+        if (!fresh) {
+          throw new UnauthorizedException('OAuth reauthentication token has already been used');
+        }
+      }
+
+      const verifiedIdentity = await verifier.verifyIdToken(dto.reauthIdToken, dto.reauthNonce);
+      if (!verifiedIdentity.emailVerified) {
+        throw new UnauthorizedException(
+          'OAuth reauthentication requires a verified provider email address',
+        );
+      }
+
+      const linkedAccount = await this.prismaService.oAuthAccount.findUnique({
+        where: {
+          provider_providerUserId: {
+            provider: verifiedIdentity.provider,
+            providerUserId: verifiedIdentity.subject,
+          },
+        },
+        select: { userId: true },
+      });
+
+      if (!linkedAccount || linkedAccount.userId !== user.id) {
+        throw new ForbiddenException('OAuth reauthentication identity does not match this account');
+      }
     }
 
     // Preserve active paid/pending appointments until cancellation/refund automation policy is finalized

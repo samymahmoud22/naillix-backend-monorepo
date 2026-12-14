@@ -24,6 +24,7 @@ import {
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AdminPermission, RequireAdminPermissions } from '../admin/admin-permissions';
+import { RequireRecentMfa } from '../admin/recent-mfa.guard';
 import { RequireActiveSubscription } from '../../common/decorators/active-subscription.decorator';
 import { RequireVerifiedDoctor } from '../../common/decorators/verified-doctor.decorator';
 import { AuthRateLimit } from '../../common/decorators/auth-rate-limit.decorator';
@@ -160,6 +161,7 @@ export class SettlementAdminController {
     return this.reports.detail(id);
   }
   @Post(':id/approve')
+  @RequireRecentMfa()
   @RequireAdminPermissions(AdminPermission.SETTLEMENTS_APPROVE)
   @ApiCreatedResponse({ type: StatusView })
   async approve(
@@ -182,6 +184,7 @@ export class SettlementAdminController {
     return { status: await this.service.decide(a, id, 'review') };
   }
   @Post(':id/payout')
+  @RequireRecentMfa()
   @RequireAdminPermissions(AdminPermission.SETTLEMENTS_EXECUTE)
   @ApiCreatedResponse({ type: StatusView })
   @ApiServiceUnavailableResponse({

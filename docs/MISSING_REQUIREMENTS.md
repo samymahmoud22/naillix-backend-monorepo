@@ -82,3 +82,9 @@ PEND-05 remains open for merchant access, payout method, beneficiary verificatio
 1. **Administrator MFA:** TOTP / WebAuthn MFA for administrator accounts is not yet implemented and is tracked as a mandatory production release blocker.
 2. **Suspension Follow-Up Automation:** Suspending an account intentionally preserves medical/financial records and flags open paid consultations or pending settlements for manual administrative review rather than auto-cancelling or confiscating funds. Product must confirm final compensation/cancellation rules.
 3. **Consolidated Release Blocker Register:** All open requirements from Phases 01–15 are consolidated in [PRODUCTION_RELEASE_BLOCKERS.md](PRODUCTION_RELEASE_BLOCKERS.md).
+
+## Phase 16 security reassessment
+- **Admin MFA (`BLK-04`):** Implemented & verified locally (RFC 6238 TOTP + recovery codes + step-up guard). Set `ADMIN_MFA_REQUIRED=true` in production.
+- **OAuth Deletion Re-Auth (`TASK-04.3` / `BLK-03`):** Implemented & verified locally with mocked OIDC verifiers; external live Google/Apple verification awaits `TASK-03.3` credentials.
+- **Malware Scanner (`BLK-05`):** Implemented real ClamAV `INSTREAM` adapter + EICAR rejection + fail-closed `503`; production `clamd` sidecar deployment remains Phase 18 work.
+- **`TASK-07.2` (Standalone Doctor Scan Review & Retake):** Explicitly preserved as open functional scope (not silently removed or marked done). See [PRODUCTION_RELEASE_BLOCKERS.md](PRODUCTION_RELEASE_BLOCKERS.md).

@@ -278,6 +278,10 @@ SHA-256 credential digest primary key, consultation UUID foreign key with cascad
 - **`admin_invitations`:** `id (PK)`, `email`, `target_user_role (admin|doctor)`, `admin_role_id (FK -> admin_roles.id NULL)`, `token_hash (CHAR(64) UNIQUE)`, `status (AdminInvitationStatus: pending|accepted|revoked|expired)`, `invited_by`, `accepted_by`, `expires_at`, `accepted_at`, `revoked_at`, `revoked_by`, `created_at`. Partial unique index `uq_admin_pending_invitation_email` on `(LOWER(email)) WHERE status = 'pending'`.
 - **`account_status_history`:** `id (PK)`, `user_id (FK -> users.id ON DELETE CASCADE)`, `previous_status`, `new_status`, `reason`, `actor_id (FK -> users.id ON DELETE RESTRICT)`, `created_at`. Immutable suspension/reactivation ledger.
 
+### Phase 16 — Administrator TOTP MFA & Recovery Codes (Migration #14 `20261214191500_admin_mfa_and_security`)
+- **`admin_mfa_credentials`:** `user_id (UUID PK, FK -> users.id ON DELETE CASCADE)`, `secret_ciphertext (TEXT, AES-256-GCM)`, `is_enabled`, `enrolled_at`, `last_verified_at`, `last_used_step (BIGINT, replay prevention)`, `failed_attempts`, `locked_until`, `created_at`, `updated_at`.
+- **`admin_mfa_recovery_codes`:** `id (UUID PK)`, `user_id (FK -> users.id ON DELETE CASCADE)`, `code_hash (CHAR(64), SHA-256)`, `used_at (TIMESTAMPTZ NULL)`, `created_at`. Unique `(user_id, code_hash)`.
+
 ---
 
 ## 6. Subscriptions, Payments (Paymob), Invoices & Settlements

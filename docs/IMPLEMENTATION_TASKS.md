@@ -106,9 +106,9 @@
   - **Acceptance:** Every admin mutation creates an `audit_logs` record; granular RBAC enforces least privilege; CSV export & Paymob refund execute cleanly. | **Tests:** Unit, integration, E2E, live workflow, and synthetic performance tests. | **Status:** `DONE` (core implemented locally; admin MFA & external providers remain production blockers). See [Phase 15 report](PHASE_15_REPORT.md) and [Production Release Blockers](PRODUCTION_RELEASE_BLOCKERS.md).
 
 ### Phase 16 — Security Hardening
-- **TASK-16.1:** Add Redis rate limiting on auth/scan/checkout routes, Helmet headers, strict CORS, magic-byte file verification, and `audit_logs` coverage check.
-  - **Deps:** Phases 03–15 | **Files:** `apps/api/src/common/guards/rate-limit.guard.ts`, `apps/api/src/main.ts`
-  - **Acceptance:** Brute-force auth attempts throttled (`429`); zero PII in logs. | **Tests:** Security & rate-limit E2E tests. | **Status:** `TODO`
+- **TASK-16.1:** Add Redis rate limiting on auth/scan/checkout routes, Helmet headers, strict CORS, magic-byte file verification, Admin TOTP MFA, OAuth recent reauthentication (`TASK-04.3`), ClamAV malware scanner adapter, and `audit_logs` coverage check.
+  - **Deps:** Phases 03–15 | **Files:** `apps/api/src/app.setup.ts`, `apps/api/src/modules/admin/admin-mfa.*`, `apps/api/src/common/storage/malware-scanner.port.ts`, `apps/api/src/modules/users/users.service.ts`
+  - **Acceptance:** Brute-force auth attempts throttled (`429`); Helmet & 256kb JSON limit (`413`) active; Admin MFA + recovery codes + step-up guard verified; OAuth deletion requires verified recent re-auth; EICAR rejected; zero PII in logs. | **Tests:** Unit, integration, E2E security hardening, and secret hygiene scan. | **Status:** `DONE` (core hardening verified locally; external providers, ClamAV daemon deployment, and clinical/business approvals remain tracked in [Production Release Blockers](PRODUCTION_RELEASE_BLOCKERS.md)). See [Phase 16 report](PHASE_16_REPORT.md).
 
 ### Phase 17 — Testing
 - **TASK-17.1:** Complete full-journey E2E suite across Patient, Doctor, and Admin roles using synthetic fixtures; verify >= 80% unit coverage.

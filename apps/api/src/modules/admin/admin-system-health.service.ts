@@ -99,7 +99,7 @@ export class AdminSystemHealthService {
           : 'degraded',
       components,
       queueSummary: queueStats,
-      mfaStatus: 'PENDING_PRODUCTION_IMPLEMENTATION',
+      mfaStatus: 'TOTP_IMPLEMENTED',
       checkedAt: new Date().toISOString(),
     };
   }

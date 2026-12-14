@@ -1,7 +1,8 @@
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ChatTransport, ChatIoAdapter } from './modules/chat/chat-transport';
-import { raw, type NextFunction, type Request, type Response } from 'express';
+import { json, raw, urlencoded, type NextFunction, type Request, type Response } from 'express';
+import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { EnvConfig } from './common/config/env.validation';
 import { GlobalHttpExceptionFilter } from './common/filters/global-http-exception.filter';
@@ -12,6 +13,24 @@ export function configureApp(app: INestApplication): void {
 
   app.useWebSocketAdapter(new ChatIoAdapter(app, app.get(ChatTransport)));
   app.useLogger(app.get(Logger));
+
+  const isProd = configService.get('NODE_ENV', { infer: true }) === 'production';
+  const expressApp = app.getHttpAdapter().getInstance() as { disable?: (k: string) => void };
+  expressApp.disable?.('x-powered-by');
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: isProd ? undefined : false,
+      frameguard: { action: 'deny' },
+      noSniff: true,
+      referrerPolicy: { policy: 'no-referrer' },
+      hsts: isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
+      hidePoweredBy: true,
+    }),
+  );
+  app.use('/api/v1/video/webhook', raw({ type: 'application/webhook+json', limit: '64kb' }));
+  app.use(json({ limit: '256kb' }));
+  app.use(urlencoded({ extended: true, limit: '256kb' }));
   app.use(
     [
       '/api/v1/conversations',
@@ -30,7 +49,6 @@ export function configureApp(app: INestApplication): void {
       next();
     },
   );
-  app.use('/api/v1/video/webhook', raw({ type: 'application/webhook+json', limit: '64kb' }));
 
   const corsOrigins = configService
     .get('API_CORS_ORIGINS', { infer: true })

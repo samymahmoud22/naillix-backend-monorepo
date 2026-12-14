@@ -12,6 +12,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { AdminAuditService } from './admin-audit.service';
+import { RequireRecentMfa } from './recent-mfa.guard';
 import {
   AdminPermission,
   AdminPermissionsGuard,
@@ -49,6 +50,7 @@ export class AdminAuditController {
   }
 
   @Get('exports/payments.csv')
+  @RequireRecentMfa()
   @RequireAdminPermissions(AdminPermission.EXPORTS_FINANCIAL)
   @ApiProduces('text/csv')
   @ApiOperation({

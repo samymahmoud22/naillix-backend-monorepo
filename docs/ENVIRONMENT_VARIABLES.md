@@ -175,3 +175,15 @@ Apply configuration through controlled deployment and restart all API instances 
 |---|---|---|
 | `ADMIN_INVITATION_EXPIRY_HOURS` | `48` (1–168) | Single-use expiration window in hours for administrator and doctor invitation tokens |
 | `ADMIN_EXPORT_MAX_ROWS` | `5000` (100–25000) | Hard upper bound on rows returned per administrative CSV export |
+
+## Phase 16 security hardening configuration
+
+| Variable | Default / Validation | Description |
+|---|---|---|
+| `ADMIN_MFA_REQUIRED` | `false` (dev/test); set `true` in production | Enforces enrolled TOTP MFA + recent step-up on sensitive admin mutations |
+| `ADMIN_MFA_STEPUP_TTL_SEC` | `900` (60–3600) | Freshness window in seconds for admin MFA step-up grant in Redis |
+| `CLAMAV_HOST` | Blank | ClamAV `clamd` hostname (enables TCP `INSTREAM` scanning + automatic fail-closed) |
+| `CLAMAV_PORT` | `3310` (1–65535) | ClamAV `clamd` TCP port |
+| `CLAMAV_TIMEOUT_MS` | `10000` (500–60000) | ClamAV scan socket timeout |
+| `CLAMAV_MAX_BYTES` | `26214400` (25 MiB) | Maximum file size forwarded to ClamAV |
+| `MALWARE_SCAN_FAIL_CLOSED` | `false` (dev/test); set `true` in production | Rejects sensitive document uploads (`503`) if scanner is unconfigured or unreachable |

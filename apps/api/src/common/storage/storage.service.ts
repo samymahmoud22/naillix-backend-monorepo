@@ -370,6 +370,11 @@ export class StorageService implements OnModuleInit {
     if (malwareScan.status === 'infected') {
       throw new BadRequestException('Uploaded document was rejected by security screening');
     }
+    if (malwareScan.status === 'scanner_unavailable') {
+      throw new ServiceUnavailableException(
+        'Malware scanning service is currently unavailable; upload rejected (fail-closed)',
+      );
+    }
 
     let finalBuffer: Buffer;
     let ext: string;

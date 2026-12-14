@@ -173,7 +173,7 @@ export class VerificationDocumentUploadResponseDto extends VerificationDocumentM
     description:
       'Reports malware scanner status explicitly (never claims clean unless an AV engine is configured)',
   })
-  malwareScanStatus!: 'clean' | 'infected' | 'scanner_not_configured';
+  malwareScanStatus!: 'clean' | 'infected' | 'scanner_not_configured' | 'scanner_unavailable';
 }
 
 export class VerificationDocumentDownloadDto {

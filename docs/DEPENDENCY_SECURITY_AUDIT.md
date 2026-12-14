@@ -55,3 +55,6 @@ Jest, ts-jest, Nest CLI and coverage instrumentation pull in glob and minimatch.
 - effect reports [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw).
 
 Reproduce with npm ci, npm audit --json and npm audit --omit=dev --json. A full-tree audit exits nonzero while these 21 moderate findings remain. The production result is a registry snapshot of this lockfile. Merchant sandbox verification and release review are tracked separately.
+
+## Phase 16 reassessment
+After adding `firebase-admin` (Phase 14) and `helmet` (Phase 16), `npm audit --omit=dev` continues to report **0 vulnerabilities**, and full `npm audit` continues to report **21 moderate** dev-only findings (0 high, 0 critical). `pip-audit` was not installed in the local Python environment; FastAPI runtime packages (`fastapi==0.165.2`, `starlette==1.10.0`, `pydantic==2.14.4`, `uvicorn==0.56.0`, `pillow==13.0.0`) are inventoried in [SOFTWARE_SUPPLY_CHAIN_SECURITY.md](SOFTWARE_SUPPLY_CHAIN_SECURITY.md).

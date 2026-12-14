@@ -16,6 +16,7 @@ import { StorageModule } from './common/storage/storage.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AdminPermissionsGuard } from './modules/admin/admin-permissions';
+import { RecentMfaGuard } from './modules/admin/recent-mfa.guard';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SettlementsModule } from './modules/settlements/settlements.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
@@ -76,6 +77,10 @@ import { DoctorVerificationModule } from './modules/verification/verification.mo
     {
       provide: APP_GUARD,
       useClass: AdminPermissionsGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RecentMfaGuard,
     },
     {
       provide: APP_GUARD,

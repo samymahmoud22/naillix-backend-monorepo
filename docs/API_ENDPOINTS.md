@@ -210,3 +210,18 @@ All `/api/v1/admin/*` routes (except `POST /api/v1/admin/invitations/accept`) re
 | `GET` | `/api/v1/admin/exports/patients.csv` | `exports:operational` | Bounded formula-injection-safe non-PHI patients CSV (audited) |
 
 Existing `/admin/doctors*`, `/admin/payments*`, `/admin/plans*`, and `/admin/settlements*` controllers are reused without duplication and now also enforce granular `@RequireAdminPermissions(...)`. Full contract in [ADMIN_MODULE.md](ADMIN_MODULE.md) and [ADMIN_PERMISSIONS_MATRIX.md](ADMIN_PERMISSIONS_MATRIX.md).
+
+---
+
+## Phase 16 — Administrator MFA (`/api/v1/admin/mfa`) & OAuth Re-Auth (`TASK-04.3`)
+
+| Method | Path | Auth / Rate Limit | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/mfa/status` | Admin JWT | Enrollment status, remaining recovery codes, active session step-up flag |
+| `POST` | `/api/v1/admin/mfa/enroll` | Admin JWT (10/5m) | Generate AES-256-GCM encrypted TOTP secret & `otpauth://` URI |
+| `POST` | `/api/v1/admin/mfa/confirm` | Admin JWT (10/5m) | Verify first TOTP code, activate MFA, issue 8 single-use recovery codes once |
+| `POST` | `/api/v1/admin/mfa/verify` | Admin JWT (10/5m) | Verify TOTP challenge (replay-protected) to establish step-up TTL in Redis |
+| `POST` | `/api/v1/admin/mfa/recovery` | Admin JWT (5/5m) | Consume one single-use recovery code to establish step-up TTL in Redis |
+| `POST` | `/api/v1/admin/mfa/disable` | Admin JWT + step-up + password (5/5m) | Disable MFA and revoke recovery codes (audited) |
+
+- **`DELETE /api/v1/users/me` (Updated Phase 16 / `TASK-04.3`):** Passwordless OAuth-only accounts now require `reauthProvider` (`google` | `apple`) and `reauthIdToken` (with optional `reauthNonce`); typed `confirmationText: "DELETE"` alone is rejected (`400`).

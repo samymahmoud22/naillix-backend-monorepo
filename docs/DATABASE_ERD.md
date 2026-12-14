@@ -250,3 +250,13 @@ erDiagram
 ```
 
 Partial unique indexes enforce a single active assignment per `(user_id, role_id)` and a single pending invitation per lowercased email. Revoked assignments remain persisted to provide full administrative access history and immediate zero-permission enforcement.
+
+## Phase 16 administrator MFA relationships
+
+```mermaid
+erDiagram
+    users ||--o| admin_mfa_credentials : protects
+    users ||--o{ admin_mfa_recovery_codes : recovers
+```
+
+TOTP secrets are stored exclusively as AES-256-GCM ciphertext; recovery codes are stored exclusively as SHA-256 hashes with single-use `used_at` timestamps.

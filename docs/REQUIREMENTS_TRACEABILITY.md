@@ -83,3 +83,7 @@ FR-25 and TASK-14.1 map the Notification Center, unread badges, notification pre
 ## Phase 15 coverage
 
 FR-31 through FR-34 and TASK-15.1 map the Admin Portal (Dashboard KPIs, Financial Overview, Patient Detail, Doctor & Verification Queue, Account Suspension, Invitations, Role Management, Operational Views, Audit Logs, and Sanitized CSV Exports) to `AdminModule` while reusing existing Verification, Payments, Plans, and Settlements controllers. Unit, PostgreSQL/Redis integration, synthetic performance benchmarks, and live multi-role E2E suites verify least-privilege enforcement, immediate role revocation, anti-escalation, medical/financial privacy boundaries, and formula-safe exports. See [Admin Requirements Matrix](ADMIN_REQUIREMENTS_MATRIX.md) and [Phase 15 report](PHASE_15_REPORT.md).
+
+## Phase 16 security hardening coverage
+
+TASK-16.1 and TASK-04.3 implement Helmet HTTP security headers, 256kb JSON payload limits (`413`), production CORS/credential validation, RFC 6238 Admin TOTP MFA + recovery codes + `@RequireRecentMfa()` step-up enforcement, verified OAuth recent reauthentication for passwordless account deletion, and ClamAV `INSTREAM` + EICAR fail-closed malware scanning. See [Security Audit Report](SECURITY_AUDIT_REPORT.md), [Vulnerability Register](VULNERABILITY_REGISTER.md), and [Phase 16 report](PHASE_16_REPORT.md).

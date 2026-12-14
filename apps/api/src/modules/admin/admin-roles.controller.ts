@@ -26,6 +26,7 @@ import {
   RequireAdminPermissions,
 } from './admin-permissions';
 import { AdminRolesService } from './admin-roles.service';
+import { RequireRecentMfa } from './recent-mfa.guard';
 import {
   AcceptAdminInvitationDto,
   AssignAdminRoleDto,
@@ -64,6 +65,7 @@ export class AdminRolesController {
   }
 
   @Post('roles/assign')
+  @RequireRecentMfa()
   @HttpCode(HttpStatus.CREATED)
   @ApiBearerAuth('jwt-access')
   @ApiForbiddenResponse({
@@ -82,6 +84,7 @@ export class AdminRolesController {
   }
 
   @Post('roles/revoke')
+  @RequireRecentMfa()
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('jwt-access')
   @ApiForbiddenResponse({ description: 'Insufficient administrative permission' })
@@ -111,6 +114,7 @@ export class AdminRolesController {
   }
 
   @Post('invitations')
+  @RequireRecentMfa()
   @HttpCode(HttpStatus.CREATED)
   @ApiBearerAuth('jwt-access')
   @ApiForbiddenResponse({
@@ -143,6 +147,7 @@ export class AdminRolesController {
   }
 
   @Post('invitations/:id/revoke')
+  @RequireRecentMfa()
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('jwt-access')
   @ApiForbiddenResponse({ description: 'Insufficient administrative permission' })

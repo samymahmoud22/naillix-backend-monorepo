@@ -1,0 +1,9 @@
+# Security Remediation Report — Phase 16
+
+Summarizes every confirmed security finding discovered during the Phase 16 audit and the exact code/migration remediations applied and verified.
+
+1. **VULN-01 (Admin MFA):** Added Migration #14 (`admin_mfa_credentials`, `admin_mfa_recovery_codes`), `totp.util.ts`, `AdminMfaService`, `AdminMfaController` (`/api/v1/admin/mfa/*`), and global `RecentMfaGuard` (`@RequireRecentMfa()` on role assign/revoke, invitations, account suspension, refunds, settlement approval/payout, and financial CSV export). Verified enroll -> confirm -> TOTP replay `409` -> expired step-up `403` -> single-use recovery code `200` -> recovery replay `401` -> password-verified disable `200`.
+2. **VULN-02 (`TASK-04.3` OAuth Re-Auth):** Exported `GOOGLE_OAUTH_VERIFIER` and `APPLE_OAUTH_VERIFIER` from `AuthModule` and updated `UsersService.deleteAccount` to reject `"DELETE"` alone (`400`), enforce verified provider ID token + subject binding (`403` on mismatch) + Redis replay protection.
+3. **VULN-03 (ClamAV Malware Scanner):** Replaced `NoopUnconfiguredMalwareScannerAdapter` with `ClamAvMalwareScannerAdapter` implementing official ClamAV `INSTREAM` TCP protocol, harmless EICAR test signature rejection (`400`), and fail-closed `scanner_unavailable` (`503`) in `StorageService.uploadPrivateDocument`.
+4. **VULN-04 (Helmet, Body Limits & `413` Mapping):** Installed `helmet` (0 prod vulnerabilities), enabled `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, prod HSTS, disabled `x-powered-by`, added `256kb` JSON/urlencoded limits, and updated `GlobalHttpExceptionFilter` to return HTTP `413 Payload Too Large` cleanly and sanitize 500 logs on `/admin` and `/notifications`.
+5. **VULN-05 (Production Config Hardening):** Updated `env.validation.ts` to reject wildcard `*` CORS origins and default dev DB credentials when `NODE_ENV=production`.

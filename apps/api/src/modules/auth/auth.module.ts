@@ -42,6 +42,13 @@ import { TokenSessionService } from './token-session.service';
         }),
     },
   ],
-  exports: [JwtModule, AuthService, PasswordService, TokenSessionService],
+  exports: [
+    JwtModule,
+    AuthService,
+    PasswordService,
+    TokenSessionService,
+    GOOGLE_OAUTH_VERIFIER,
+    APPLE_OAUTH_VERIFIER,
+  ],
 })
 export class AuthModule {}

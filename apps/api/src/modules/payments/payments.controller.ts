@@ -26,6 +26,7 @@ import { CheckoutResponse, PaymentView, AdminPaymentView, RefundView } from './p
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AdminPermission, RequireAdminPermissions } from '../admin/admin-permissions';
+import { RequireRecentMfa } from '../admin/recent-mfa.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthRateLimit } from '../../common/decorators/auth-rate-limit.decorator';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
@@ -154,6 +155,7 @@ export class AdminPaymentsController {
     return this.payments.detail(ref);
   }
   @Post(':ref/refunds')
+  @RequireRecentMfa()
   @RequireAdminPermissions(AdminPermission.PAYMENTS_REFUND)
   @ApiCreatedResponse({ type: RefundView })
   @ApiBody({

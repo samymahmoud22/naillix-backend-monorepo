@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { DoctorVerificationStatus, LocaleCode, UserRole, UserStatus } from '@prisma/client';
+import {
+  DoctorVerificationStatus,
+  LocaleCode,
+  OAuthProvider,
+  UserRole,
+  UserStatus,
+} from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -219,8 +225,36 @@ export class DeleteAccountDto {
   currentPassword?: string;
 
   @ApiPropertyOptional({
-    example: 'DELETE',
-    description: 'Required confirmation string ("DELETE") for passwordless OAuth-only accounts',
+    enum: OAuthProvider,
+    description:
+      'Required for passwordless OAuth-only account deletion (TASK-04.3): identity provider for recent reauthentication',
+  })
+  @IsOptional()
+  @IsEnum(OAuthProvider)
+  reauthProvider?: OAuthProvider;
+
+  @ApiPropertyOptional({
+    description:
+      'Fresh provider-issued OIDC ID token for passwordless OAuth account deletion (TASK-04.3)',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(8192)
+  reauthIdToken?: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional OIDC nonce bound to the recent reauthentication ID token',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  reauthNonce?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description:
+      'Deprecated: typed confirmation alone is no longer accepted for OAuth-only deletion',
   })
   @IsOptional()
   @Transform(trimString)

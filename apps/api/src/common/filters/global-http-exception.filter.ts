@@ -41,7 +41,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     if (
       statusCode >= 500 &&
-      /^\/api\/v1\/(?:scans|consultations|video|conversations|payments|billing|subscriptions|doctors\/me\/(?:bank|earnings|payments|settlements)|admin\/settlements|admin\/plans|admin\/payments)(?:[/?]|$)/.test(
+      /^\/api\/v1\/(?:scans|consultations|video|conversations|payments|billing|subscriptions|doctors\/me\/(?:bank|earnings|payments|settlements)|admin|notifications)(?:[/?]|$)/.test(
         request.url ?? '',
       )
     ) {
@@ -82,6 +82,25 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       const statusCode = exception.getStatus();
       const meta = this.extractHttpExceptionMetadata(exception, statusCode);
       return { statusCode, ...meta };
+    }
+
+    if (
+      exception &&
+      typeof exception === 'object' &&
+      ('type' in exception || 'status' in exception)
+    ) {
+      const errObj = exception as { type?: string; status?: number; statusCode?: number };
+      if (
+        errObj.type === 'entity.too.large' ||
+        errObj.status === 413 ||
+        errObj.statusCode === 413
+      ) {
+        return {
+          statusCode: HttpStatus.PAYLOAD_TOO_LARGE,
+          errorCode: 'PAYLOAD_TOO_LARGE',
+          message: 'Request body exceeds maximum allowed size',
+        };
+      }
     }
 
     return {

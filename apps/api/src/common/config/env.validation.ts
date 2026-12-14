@@ -201,6 +201,13 @@ export const envSchema = z
     LIVEKIT_API_SECRET: secretMin32Optional,
     ADMIN_INVITATION_EXPIRY_HOURS: z.coerce.number().int().min(1).max(168).default(48),
     ADMIN_EXPORT_MAX_ROWS: z.coerce.number().int().min(100).max(25000).default(5000),
+    ADMIN_MFA_REQUIRED: booleanFromEnv.default(false),
+    ADMIN_MFA_STEPUP_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(900),
+    CLAMAV_HOST: optionalNonEmptyString,
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+    CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(10000),
+    CLAMAV_MAX_BYTES: z.coerce.number().int().min(1024).max(52428800).default(26214400),
+    MALWARE_SCAN_FAIL_CLOSED: booleanFromEnv.default(false),
   })
   .transform((cfg) => ({
     ...cfg,
@@ -265,6 +272,20 @@ export const envSchema = z
         'PAYMOB_HMAC_SECRET',
       ];
 
+      if (cfg.API_CORS_ORIGINS.split(',').some((o) => o.trim() === '*')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['API_CORS_ORIGINS'],
+          message: 'Wildcard CORS origin "*" is forbidden when NODE_ENV=production',
+        });
+      }
+      if (cfg.DATABASE_URL && /naillix_dev_password|postgres:postgres@/i.test(cfg.DATABASE_URL)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['DATABASE_URL'],
+          message: 'Default development database credentials are forbidden in production',
+        });
+      }
       for (const key of requiredInProd) {
         if (!cfg[key]) {
           ctx.addIssue({

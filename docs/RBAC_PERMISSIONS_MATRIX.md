@@ -45,3 +45,7 @@ Doctor finance routes require the authenticated owner, verification and Pro. Adm
 ## Phase 15 granular administrative permissions
 
 `AdminPermissionsGuard` executes globally right after `RolesGuard` and evaluates `admin_role_assignments` live from PostgreSQL on every admin request. Eight least-privilege system roles (`super_admin`, `user_admin`, `verification_admin`, `financial_reviewer`, `settlement_approver`, `settlement_operator`, `operational_support`, `readonly_analyst`) govern 26 explicit `AdminPermission` scopes across all new and existing `/api/v1/admin/*` endpoints. Settlement approval and payout execution continue to require independent environment UUID grants (`SETTLEMENT_REVIEWERS`, `SETTLEMENT_APPROVERS`, `SETTLEMENT_OPERATORS`). Full matrix in [ADMIN_PERMISSIONS_MATRIX.md](ADMIN_PERMISSIONS_MATRIX.md).
+
+## Phase 16 step-up MFA guard
+
+`RecentMfaGuard` executes globally right after `AdminPermissionsGuard`. On routes decorated with `@RequireRecentMfa()`, enrolled administrators (or all administrators when `ADMIN_MFA_REQUIRED=true` in production) must hold an active Redis step-up grant (`mfa:verified:<userId>:<sessionId>`) obtained via TOTP or single-use recovery code within `ADMIN_MFA_STEPUP_TTL_SEC`.
