@@ -69,8 +69,10 @@ See the [scan module](AI_SCANNING_MODULE.md) for ownership, pagination, error co
 | `GET` | `/doctors/me/verification/history` | Doctor | Retrieve chronological verification audit timeline *(Phase 06)* |
 | `GET` | `/doctors/me/scans/pending` | Doctor (Verified+Pro) | List patient scans queued for review |
 | `POST` | `/doctors/me/scans/:scanId/review` | Doctor (Verified+Pro) | Submit clinical review OR request new photo (`reasons[]`, `message`) |
-| `GET` | `/doctors/me/earnings` | Doctor (Verified+Pro) | Earnings overview (`period=week|month|year`), breakdown by type, next Tuesday payout |
-| `GET` | `/doctors/me/payments` | Doctor (Verified+Pro) | Doctor consultation payment history |
+| `GET` | `/doctors/me/earnings` | Doctor (Verified+Pro) | Earnings overview (`period=week|month|year`), breakdown by type, next configured Tuesday preparation |
+| `GET` | `/doctors/me/payments` | Doctor (Verified+Pro) | Consultation journal with kind and date filters |
+| `GET` | `/doctors/me/settlements`, `/doctors/me/settlements/:id` | Doctor (Verified+Pro) | Own settlement history, details and payout status |
+| `GET`, `PUT` | `/doctors/me/bank` | Doctor (Verified+Pro) | Masked destination and password-confirmed IBAN change |
 
 ## 5. Consultations, Rescheduling, Video & Ratings
 | Method | Endpoint | Auth / Role | Description |
@@ -129,8 +131,12 @@ The [booking contract](APPOINTMENTS_MODULE.md) covers history, pagination and re
 | `GET` | `/admin/payments/export` | Admin | Export transactions as CSV |
 | `GET` | `/admin/payments/:id` | Admin | Full payment timeline, patient/doctor info, receipt |
 | `POST` | `/admin/payments/:id/refund` | Admin | Trigger Paymob refund to original payment method |
-| `GET` | `/admin/settlements` | Admin | List weekly Tuesday doctor payout batches |
-| `GET` | `/admin/settlements/:id` | Admin | Settlement batch details & included consultations |
+| `GET` | `/admin/settlements` | Granted reviewer | Filter weekly batches by status, doctor UUID and date |
+| `GET` | `/admin/settlements/:id` | Granted reviewer | Settlement batch details and included consultation references |
+| `GET` | `/admin/settlements/report`, `/admin/settlements/export` | Granted reviewer | Financial summary and filtered CSV |
+| `GET` | `/admin/settlements/issues`, `/admin/settlements/audit` | Granted reviewer | Discrepancies and audit records |
+| `POST` | `/admin/settlements/:id/approve`, `/admin/settlements/:id/review` | Granted approver | Approve or hold |
+| `POST` | `/admin/settlements/:id/payout` | Granted operator | External execution disabled. [Financial contract](DOCTOR_SETTLEMENTS_MODULE.md) |
 | `GET` | `/admin/doctors` | Admin | List verification applications (`status=pending\|verified\|changes_requested\|rejected\|suspended`, `submittedOnly=true`, `q=`, `page=`, `limit=`) *(Phase 06)* |
 | `POST` | `/admin/doctors/invite` | Admin | Invite doctor by email (sends onboarding/password setup link) *(Phase 15)* |
 | `GET` | `/admin/doctors/:id` | Admin | Doctor verification details, submitted document metadata, checklist readiness & history *(Phase 06)* |

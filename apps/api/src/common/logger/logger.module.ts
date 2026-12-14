@@ -12,6 +12,9 @@ export const REDACTED_LOG_PATHS: string[] = [
   'req.headers.cookie',
   'req.headers["x-internal-api-key"]',
   'res.headers["set-cookie"]',
+  '*.iban',
+  '*.payoutBankIbanEnc',
+  '*.BANK_ENCRYPTION_KEY',
   '*.password',
   '*.currentPassword',
   '*.newPassword',
@@ -80,7 +83,7 @@ export const REDACTED_LOG_PATHS: string[] = [
             serializers: {
               req: (req: { id?: string; method?: string; url?: string }) => {
                 const medicalRoute = req.url?.match(
-                  /^\/api\/v1\/(scans|consultations|video|conversations|payments|billing|subscriptions|admin\/plans|admin\/payments)(?:[/?]|$)/,
+                  /^\/api\/v1\/(scans|consultations|video|conversations|payments|billing|subscriptions|doctors\/me\/(?:bank|earnings|payments|settlements)|admin\/settlements|admin\/plans|admin\/payments)(?:[/?]|$)/,
                 );
                 if (medicalRoute)
                   return { id: req.id, method: req.method, url: '/api/v1/' + medicalRoute[1] };

@@ -59,3 +59,7 @@ Enforce an authenticated provider inquiry, immutable server price, verified call
 ## Subscription authorization
 
 Paid access checks account, role, period and verification at request time. Ownership and clinical access are checked independently. Price proposals reset confirmation. A financial review is required for a refund or capture without activation. [Security controls](SUBSCRIPTION_SECURITY.md).
+
+## Phase 13 financial boundaries
+
+Enforce verified Pro ownership on doctor finance routes. Require current-password verification, encrypted IBAN storage and an unchanged destination reference for a batch. Administrator review, approval and dispatch have separate deny-by-default UUID grants. Disallow user-supplied amounts, paid overrides and unauthenticated transfer callbacks. Preserve immutable journal entries, case history and transactionally recorded decisions. [Bank controls](BANK_ACCOUNT_SECURITY.md) and [payout controls](PAYOUT_PROVIDER_INTEGRATION.md).

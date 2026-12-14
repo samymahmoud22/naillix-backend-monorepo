@@ -350,3 +350,9 @@ Migration `20261212150000_payments` adds nullable `checkout_key`, `integration_i
 ## Phase 12 subscription periods
 
 Migration `20261214120000_subscription_periods` adds nullable fields to preserve legacy records. Subscription checkouts store subscription_plan_id, subscription_code, billing_interval, renews_id and checkout_expires_at on the payment. The existing amount_egp column is the original EGP price. New paid periods link through subscriptions.payment_id with a unique foreign key. cancellation_reason stores a bounded reason code. The original positive-length check is retained. PostgreSQL partial unique indexes restrict open checkout per owner and applied renewal per predecessor.
+
+## Phase 13 financial journal
+
+Migration `20261214173000_financial_journal` extends settlements with nullable batch_key, bank_ref, gross, commission and cutoff_at. New batches must balance and contain at least one consultation. Older rows keep their original status and null metadata. The enum adds approved, processing and review. A unique nullable settlement_items.earning_id references the original financial entry.
+
+finance_entries holds immutable EGP Decimal(12,2) facts. Source payment, doctor and consultation are verified on insert and retained as snapshot UUIDs. A unique correction FK points to the reversed fact. Unique operation keys and partial indexes prevent duplicate captures, earnings, commissions, allocations or payouts. payout_attempts has a settlement FK, unique attempt sequence and provider confirmation and one nonfailed attempt per settlement. settlement_issues deduplicates each source UUID and reason. No balance column, historical rewrite or destructive backfill is required. [Financial invariants](FINANCIAL_LEDGER_ARCHITECTURE.md).

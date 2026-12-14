@@ -13,6 +13,7 @@ import {
 } from '../../common/policies/authorization-policy.service';
 import { DoctorsService } from '../doctors/doctors.service';
 import { ClinicalNotes, NotesView, RatingInput, RatingView, VisitState } from './consultation.dto';
+import { FinancialLedger } from '../settlements/financial-ledger';
 import { endTime, requirePayment, requirePending, requireWindow } from './consultation-policy';
 export type VisitActor = Pick<AuthenticatedUser, 'id' | 'role'>;
 type Tx = Prisma.TransactionClient;
@@ -46,6 +47,7 @@ function state(c: Consultation): VisitState {
 export class ConsultationsService {
   constructor(
     readonly db: PrismaService,
+    private ledger: FinancialLedger,
     private readonly doctors: DoctorsService,
     private readonly policy: AuthorizationPolicyService,
   ) {}
@@ -144,6 +146,7 @@ export class ConsultationsService {
           break;
       }
       const row = await tx.consultation.update({ where: { id }, data: update });
+      if (action === 'complete') await this.ledger.accrue(tx, row);
       for (const event of events) await journal(tx, id, actor, event);
       return state(row);
     });

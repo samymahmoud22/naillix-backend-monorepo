@@ -161,3 +161,7 @@ Phase 11 adds consultation checkout, signed Paymob callbacks, payment reconcilia
 ## Subscriptions and entitlements
 
 The Phase 12 API supports manual Plus and Pro purchases, renewals, cancellation through the paid end and shared access checks. Merchant acceptance is PENDING_CONFIGURATION and seeded prices await approval. [API guide](docs/SUBSCRIPTIONS_MODULE.md) · [Access matrix](docs/ENTITLEMENT_PERMISSIONS_MATRIX.md) · [Phase 12 verification](docs/PHASE_12_REPORT.md).
+
+## Doctor earnings and settlements
+
+Phase 13 adds verified consultation accruals, a protected EGP journal, encrypted bank references, financial reporting and weekly settlement preparation. Commission approval and cutoff are unset. External payouts remain PENDING_PROVIDER_CONFIGURATION. Paymob collection acceptance remains PENDING_CONFIGURATION. See the [implementation report](docs/PHASE_13_REPORT.md), [financial API](docs/DOCTOR_SETTLEMENTS_MODULE.md) and [ledger invariants](docs/FINANCIAL_LEDGER_ARCHITECTURE.md).

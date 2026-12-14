@@ -77,3 +77,7 @@ The server implements intention creation, hosted checkout, signed transaction ca
 ## Phase 12 providers
 
 Manual subscription checkout and server inquiry reuse the existing payment adapter. Paymob remains PENDING_CONFIGURATION. New token enrollment, automatic billing and reminder delivery await merchant setup or product approval. BullMQ schedules expiration and reconciliation. Audit records provide a durable source for Phase 14 notifications.
+
+## Phase 13 provider status
+
+External payment acceptance remains PENDING_CONFIGURATION. Outbound execution remains PENDING_PROVIDER_CONFIGURATION. Paymob Send is a possible separate product subject to merchant enrollment. The application binds a disabled provider. A deterministic adapter exists only in the isolated tests. No transfers, real charges, bank verification or live callback verification occurred. [Official references and acceptance boundaries](PAYOUT_PROVIDER_INTEGRATION.md).

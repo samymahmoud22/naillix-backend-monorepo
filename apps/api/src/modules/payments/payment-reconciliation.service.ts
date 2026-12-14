@@ -1,3 +1,4 @@
+import { FinancialLedger } from '../settlements/financial-ledger';
 import { activatePeriod } from '../subscriptions/subscription-billing';
 import { SubscriptionClock } from '../subscriptions/subscription-policy';
 import { subscriptionEvent } from '../subscriptions/subscription-events';
@@ -24,6 +25,7 @@ export class PaymentReconciliationService {
     private provider: PaymentProviderPort,
     private verifier: WebhookVerificationService,
     private clock: SubscriptionClock,
+    private ledger: FinancialLedger,
   ) {}
   private async inquiry(ref: string, order: string | null, id?: string): Promise<Transaction> {
     try {
@@ -308,6 +310,11 @@ export class PaymentReconciliationService {
           await this.review(tx, id, 'subscription_refund_review', t);
         } else if (!matched) await this.review(tx, id, 'external_refund', t);
       }
+      if (
+        p.entityType === 'consultation' &&
+        (!captured || refunded > p.refundedAmountEgp.mul(100).toNumber())
+      )
+        await this.ledger.paymentChanged(tx, id, p.refundedAmountEgp);
     });
   }
 }

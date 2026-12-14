@@ -117,6 +117,32 @@ export const envSchema = z
     SCAN_JOB_ATTEMPTS: z.coerce.number().int().min(1).max(8).default(3),
     SCAN_JOB_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
 
+    SETTLEMENT_CUTOFF: optionalNonEmptyString.refine(
+      (v) => !v || /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
+    ),
+    SETTLEMENT_TIMEZONE: z
+      .string()
+      .default('Africa/Cairo')
+      .refine((v) => {
+        try {
+          new Intl.DateTimeFormat('en', { timeZone: v });
+          return !/^[+-]/.test(v);
+        } catch {
+          return false;
+        }
+      }),
+    APPROVED_COMMISSION: optionalNonEmptyString.refine(
+      (v) =>
+        !v ||
+        (/^[A-Za-z0-9_-]{1,48}:(?:10000|[0-9]{1,4}):\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(
+          v,
+        ) &&
+          Number.isFinite(Date.parse(v.slice(v.indexOf(':', v.indexOf(':') + 1) + 1)))),
+    ),
+    BANK_ENCRYPTION_KEY: optionalNonEmptyString.refine((v) => !v || /^[a-fA-F0-9]{64}$/.test(v)),
+    SETTLEMENT_REVIEWERS: optionalNonEmptyString,
+    SETTLEMENT_APPROVERS: optionalNonEmptyString,
+    SETTLEMENT_OPERATORS: optionalNonEmptyString,
     SUBSCRIPTION_CHECKOUT_SECONDS: z.coerce.number().int().min(60).max(3600).default(1800),
     PLUS_REPORT_ACCESS: booleanFromEnv.default(true),
     // Paymob

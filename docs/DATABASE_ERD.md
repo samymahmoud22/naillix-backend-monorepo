@@ -211,3 +211,15 @@ A patient owns payments and invoice metadata. A payment identifies its consultat
 ## Phase 12 billing relationships
 
 Each subscription payment targets a plan and may identify a previous subscription through renews_id. Its entity_id reserves the next subscription UUID. A verified payment can fund one new subscription period through the unique subscriptions.payment_id foreign key. A period can have several renewal attempts and at most one verified successor. Older rows retain nullable payment links. Payment receipts and refunds keep their existing relationships.
+
+## Phase 13 financial relationships
+
+```mermaid
+erDiagram
+    settlements ||--o{ payout_attempts : attempts
+    settlements ||--o{ settlement_items : includes
+    finance_entries o|--o| settlement_items : funds
+    finance_entries o|--o| finance_entries : compensates
+```
+
+The insert trigger checks source snapshots against consultations and payments. Journal identity fields and polymorphic settlement_issues.source_id remain independent of operational deletion cascades. A destination fingerprint and last four digits are preserved in the batch. Only the doctor profile stores ciphertext.

@@ -93,7 +93,7 @@
 ### Phase 13 — Doctor Settlements
 - **TASK-13.1:** Implement `/doctors/me/earnings`, `/doctors/me/payments`, and weekly Tuesday settlement batch + Wednesday retry job (`[PENDING PEND-05]` bank payout rail).
   - **Deps:** TASK-09.1, TASK-11.1 | **Files:** `apps/api/src/modules/settlements/*`
-  - **Acceptance:** Completed paid consultations aggregate accurately with zero double-counting. | **Tests:** Settlement aggregation unit & integration tests. | **Status:** `TODO`
+  - **Acceptance:** Completed paid consultations aggregate accurately with zero double-counting. | **Tests:** Unit, PostgreSQL, BullMQ and E2E coverage. | **Status:** Core implemented locally. Commission `PENDING_BUSINESS_APPROVAL`, cutoff pending and PEND-05 `PENDING_PROVIDER_CONFIGURATION`. [Report](PHASE_13_REPORT.md).
 
 ### Phase 14 — Notifications
 - **TASK-14.1:** Implement `/notifications`, `/notifications/preferences` (enforcing security/payment notices ON), FCM push worker, transactional email worker, and 15-min appointment reminder job.

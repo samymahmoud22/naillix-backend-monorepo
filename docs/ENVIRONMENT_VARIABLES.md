@@ -137,3 +137,17 @@ The existing API origin allowlist applies to browser upgrades. Test fixtures sel
 ## Phase 12 subscription configuration
 
 `SUBSCRIPTION_CHECKOUT_SECONDS` sets the local checkout lifetime from 60 to 3600 seconds, default 1800. `PLUS_REPORT_ACCESS` defaults to true to preserve the existing Plus report path. Set it to false to require an existing per-scan unlock for full patient reports. Configure the existing Paymob credentials separately for merchant acceptance. Worker processes share the existing isolated Redis configuration.
+
+## Phase 13 settlement configuration
+
+| Variable | Default and validation |
+|---|---|
+| SETTLEMENT_TIMEZONE | Africa/Cairo, valid IANA zone |
+| SETTLEMENT_CUTOFF | Blank. Set an approved local HH:mm to activate weekly preparation |
+| APPROVED_COMMISSION | Blank. Approved version, integer basis points and effective UTC instant as defined in [commission policy](COMMISSION_POLICY.md) |
+| BANK_ENCRYPTION_KEY | Blank disables writes. Dedicated random 32-byte key encoded as 64 hexadecimal characters |
+| SETTLEMENT_REVIEWERS | Blank. Comma-separated administrator UUIDs for reads and exports |
+| SETTLEMENT_APPROVERS | Blank. Administrator UUIDs for approval and review holds |
+| SETTLEMENT_OPERATORS | Blank. Administrator UUIDs for dispatch requests |
+
+Apply configuration through controlled deployment and restart all API instances consistently. No environment flag enables the test payout adapter. Avoid using the application roles as database owners in production.

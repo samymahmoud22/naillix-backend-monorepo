@@ -71,3 +71,7 @@ Patient Messages (page 01 section 4) and Doctor Schedule/Messages (page 01 secti
 ## Phase 12 coverage
 
 TASK-12.1 and FR-26 through FR-30 map mobile purchase, yearly, cancellation, invoice and method screens to the plans and subscriptions controllers, payment confirmation, EntitlementService and SubscriptionRecovery. The subscription policy, integration and E2E suites cover calendar arithmetic, ownership, verified activation, replay, expiry, renewal, cancellation and admin controls. [Catalog](SUBSCRIPTION_PLANS_MATRIX.md) · [API contract](SUBSCRIPTIONS_MODULE.md).
+
+## Phase 13 coverage
+
+FR-33 and TASK-13.1 map doctor earnings, payment history, masked destination, Tuesday settlements, details and Wednesday retry to SettlementsModule. The new policy, integration and HTTP suites cover rounding, role and ownership gates, exact accruals, payout attempts, refunds and restart recovery. PEND-05 remains open. [Screen evidence and limitations](FINANCIAL_REQUIREMENTS_MATRIX.md) and [test report](PHASE_13_REPORT.md).

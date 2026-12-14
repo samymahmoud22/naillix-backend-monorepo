@@ -64,3 +64,7 @@ Sandbox credentials, enabled Egyptian rails, public test callback, token consent
 ## Phase 12 open decisions
 
 PEND-01 and PEND-02 remain open for standalone report sales, quotas and the commercial prices. Merchant onboarding, consent for recurring payment, reminder timing, upgrades, credits, proration, immediate termination, refund consequences and continuity of paid care after Pro expiry require decisions. Current cancellation preserves access until the exclusive end. TASK-07.2 remains pending. [Renewal rules](SUBSCRIPTION_RENEWAL_POLICY.md).
+
+## Phase 13 open decisions
+
+PEND-05 remains open for merchant access, payout method, beneficiary verification, bank UI, key rotation, holiday handling and transfer acceptance. The team must approve commission, actual cutoff, eligibility timing, retry timing, fees, minimums, tax treatment, negative adjustments, review release, care after Pro loss and payout restrictions for suspended accounts. Prior pending items including TASK-07.2 remain open. [Decision matrix](FINANCIAL_REQUIREMENTS_MATRIX.md).

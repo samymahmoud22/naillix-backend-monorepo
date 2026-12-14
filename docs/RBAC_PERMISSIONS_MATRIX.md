@@ -37,3 +37,7 @@
 | `active` | `null` | ❌ (403 `EMAIL_NOT_VERIFIED`) | ❌ (401) | ❌ (403) |
 | `suspended` | Any | ❌ (403) | ❌ (403 + revokes sessions) | ❌ (403) |
 | `deleted` (`deletedAt != null`) | Any | ❌ (401) | ❌ (401) | ❌ (401) |
+
+## Settlement permissions
+
+Doctor finance routes require the authenticated owner, verification and Pro. Administrative role alone grants no settlement permissions. SETTLEMENT_REVIEWERS permits reads and CSV exports, SETTLEMENT_APPROVERS permits approval and review holds, and SETTLEMENT_OPERATORS permits a dispatch request only. No grant enables external transfers. [Contract](DOCTOR_SETTLEMENTS_MODULE.md).

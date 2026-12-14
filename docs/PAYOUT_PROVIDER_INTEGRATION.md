@@ -1,0 +1,7 @@
+# External payout boundary
+
+External execution is PENDING_PROVIDER_CONFIGURATION. Incoming Paymob acceptance remains PENDING_CONFIGURATION. [Paymob Payout](https://developers.paymob.com/paymob-docs/beyond-payments/payouts) describes separate onboarding for outbound payments. [Disbursement channels](https://developers.paymob.com/paymob-docs/beyond-payments/payouts/disbursement-channels) include Egyptian bank and wallet options. Channel availability does not establish this merchant's access. No bank or Paymob network call was used to test payouts.
+
+PayoutProviderPort exposes submit and inquire. The application binds the disabled provider unconditionally. Only the isolated test module overrides it with TestRail. The port receives a stable UUID, EGP amount string and opaque destination fingerprint. A future integration needs a verified beneficiary mapping, authenticated inquiry, idempotency guarantees, callback authenticity and replay protection, operational credentials, approved cost allocation and merchant acceptance.
+
+An operator can claim one approved batch. Unknown results, timeouts and mismatched replies retain the attempt. Look up that original reference before any further action. No public payout webhook or manual paid switch is exposed. A verified reporting integration would also route unmatched references to the discrepancy journal. CSV downloads contain no transfer instructions. [Reconciliation](SETTLEMENT_RECONCILIATION.md).
