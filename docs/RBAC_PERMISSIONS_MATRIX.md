@@ -41,3 +41,7 @@
 ## Settlement permissions
 
 Doctor finance routes require the authenticated owner, verification and Pro. Administrative role alone grants no settlement permissions. SETTLEMENT_REVIEWERS permits reads and CSV exports, SETTLEMENT_APPROVERS permits approval and review holds, and SETTLEMENT_OPERATORS permits a dispatch request only. No grant enables external transfers. [Contract](DOCTOR_SETTLEMENTS_MODULE.md).
+
+## Phase 15 granular administrative permissions
+
+`AdminPermissionsGuard` executes globally right after `RolesGuard` and evaluates `admin_role_assignments` live from PostgreSQL on every admin request. Eight least-privilege system roles (`super_admin`, `user_admin`, `verification_admin`, `financial_reviewer`, `settlement_approver`, `settlement_operator`, `operational_support`, `readonly_analyst`) govern 26 explicit `AdminPermission` scopes across all new and existing `/api/v1/admin/*` endpoints. Settlement approval and payout execution continue to require independent environment UUID grants (`SETTLEMENT_REVIEWERS`, `SETTLEMENT_APPROVERS`, `SETTLEMENT_OPERATORS`). Full matrix in [ADMIN_PERMISSIONS_MATRIX.md](ADMIN_PERMISSIONS_MATRIX.md).

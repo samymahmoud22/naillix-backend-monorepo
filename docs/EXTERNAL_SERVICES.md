@@ -85,3 +85,7 @@ External payment acceptance remains PENDING_CONFIGURATION. Outbound execution re
 ## Phase 14 Firebase Cloud Messaging (FCM) status
 
 Firebase Cloud Messaging integration uses the official `firebase-admin` SDK (`firebase-admin/app` + `firebase-admin/messaging` HTTP v1 `sendEachForMulticast`, chunked at 500 tokens per batch, with APNs/Android platform payloads and permanent vs. retryable error classification). Legacy FCM endpoints are not used. Live push delivery to real Android/iOS devices remains `PENDING_CONFIGURATION` until a Firebase project and Service Account / ADC credentials are provisioned; local development and automated tests use the deterministic fallback provider (`FirebaseFcmPushProvider`). Local transactional emails are verified against Mailpit (`SMTP_HOST=localhost:1025`). See [Firebase FCM Integration](FIREBASE_FCM_INTEGRATION.md) and [Firebase Setup Guide](FIREBASE_SETUP_GUIDE.md).
+
+## Phase 15 external service status
+
+No new external providers were added in Phase 15. Administrator and doctor invitation emails reuse the existing `MailService` (verified locally via Mailpit). All prior external provider statuses remain unchanged: Paymob (`PENDING_CONFIGURATION`), FCM (`PENDING_CONFIGURATION`), doctor payout rail (`PENDING_PROVIDER_CONFIGURATION`), LiveKit production selection (`PEND-04`), and Google/Apple live OAuth (`PENDING_CONFIGURATION`). See [PRODUCTION_RELEASE_BLOCKERS.md](PRODUCTION_RELEASE_BLOCKERS.md).

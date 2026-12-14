@@ -22,6 +22,7 @@ export function configureApp(app: INestApplication): void {
       '/api/v1/doctors/me',
       '/api/v1/admin/settlements',
       '/api/v1/admin/plans',
+      '/api/v1/admin',
       '/api/v1/notifications',
     ],
     (_req: Request, res: Response, next: NextFunction) => {

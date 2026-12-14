@@ -25,6 +25,7 @@ import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { AdminPermission, RequireAdminPermissions } from '../admin/admin-permissions';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import type { SessionClientMeta } from '../auth/token-session.service';
 import { DoctorVerificationService } from './doctor-verification.service';
@@ -45,6 +46,7 @@ export class AdminVerificationController {
   constructor(private readonly verificationService: DoctorVerificationService) {}
 
   @Get()
+  @RequireAdminPermissions(AdminPermission.DOCTORS_READ)
   @ApiOperation({
     summary:
       'List and filter doctor verification applications with search and pagination (Admin only)',
@@ -60,6 +62,7 @@ export class AdminVerificationController {
   }
 
   @Get(':id')
+  @RequireAdminPermissions(AdminPermission.VERIFICATION_READ)
   @ApiOperation({
     summary:
       'Retrieve detailed doctor verification application & submitted document metadata (Admin only)',
@@ -75,6 +78,7 @@ export class AdminVerificationController {
   }
 
   @Get(':id/verification-history')
+  @RequireAdminPermissions(AdminPermission.VERIFICATION_READ)
   @ApiOperation({
     summary: 'Retrieve doctor verification audit history timeline (Admin only)',
   })
@@ -89,6 +93,7 @@ export class AdminVerificationController {
   }
 
   @Get(':id/documents/:documentId/download')
+  @RequireAdminPermissions(AdminPermission.VERIFICATION_DOCUMENTS_READ)
   @ApiOperation({
     summary:
       'Generate short-lived presigned attachment URL for admin review of a submitted verification document (audited)',
@@ -111,6 +116,7 @@ export class AdminVerificationController {
   }
 
   @Post(':id/verify')
+  @RequireAdminPermissions(AdminPermission.VERIFICATION_DECIDE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

@@ -223,8 +223,16 @@ model User {
   payments               Payment[]               @relation("UserPayments")
   processedRefunds       Payment[]               @relation("AdminProcessedRefunds")
   refundRequests         PaymentRefund[]
-  invoices               Invoice[]
-  auditLogs              AuditLog[]              @relation("ActorAuditLogs")
+  invoices                Invoice[]
+  auditLogs               AuditLog[]              @relation("ActorAuditLogs")
+  adminRoleAssignments    AdminRoleAssignment[]   @relation("AdminAssignedRoles")
+  assignedAdminRoles      AdminRoleAssignment[]   @relation("AdminRoleAssigner")
+  revokedAdminRoles       AdminRoleAssignment[]   @relation("AdminRoleRevoker")
+  sentAdminInvitations    AdminInvitation[]       @relation("AdminInviter")
+  acceptedInvitations     AdminInvitation[]       @relation("AdminInvitee")
+  revokedAdminInvitations AdminInvitation[]       @relation("AdminInvitationRevoker")
+  accountStatusHistory    AccountStatusHistory[]  @relation("AccountStatusTarget")
+  actedStatusChanges      AccountStatusHistory[]  @relation("AccountStatusActor")
 
   @@index([role, status])
   @@index([deletedAt])
@@ -1063,4 +1071,92 @@ model SettlementIssue {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   @@unique([sourceId,reason])
   @@map("settlement_issues")
+}
+
+// ----------------------------------------------------------------------------
+// Phase 15 — Administrative RBAC, Invitations & Account Status History
+// ----------------------------------------------------------------------------
+
+enum AdminInvitationStatus {
+  pending
+  accepted
+  revoked
+  expired
+}
+
+model AdminRole {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  description String   @db.Text
+  permissions String[] @default([])
+  isSystem    Boolean  @default(true) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  assignments AdminRoleAssignment[]
+  invitations AdminInvitation[]
+
+  @@map("admin_roles")
+}
+
+model AdminRoleAssignment {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  roleId     String    @map("role_id") @db.Uuid
+  assignedBy String?   @map("assigned_by") @db.Uuid
+  assignedAt DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy  String?   @map("revoked_by") @db.Uuid
+
+  user     User      @relation("AdminAssignedRoles", fields: [userId], references: [id], onDelete: Cascade)
+  role     AdminRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assigner User?     @relation("AdminRoleAssigner", fields: [assignedBy], references: [id], onDelete: SetNull)
+  revoker  User?     @relation("AdminRoleRevoker", fields: [revokedBy], references: [id], onDelete: SetNull)
+
+  @@index([userId, revokedAt])
+  @@index([roleId, revokedAt])
+  @@map("admin_role_assignments")
+}
+
+model AdminInvitation {
+  id             String                @id @default(uuid()) @db.Uuid
+  email          String                @db.VarChar(255)
+  targetUserRole UserRole              @default(admin) @map("target_user_role")
+  adminRoleId    String?               @map("admin_role_id") @db.Uuid
+  tokenHash      String                @unique @map("token_hash") @db.Char(64)
+  status         AdminInvitationStatus @default(pending)
+  invitedBy      String                @map("invited_by") @db.Uuid
+  acceptedBy     String?               @map("accepted_by") @db.Uuid
+  expiresAt      DateTime              @map("expires_at") @db.Timestamptz(6)
+  acceptedAt     DateTime?             @map("accepted_at") @db.Timestamptz(6)
+  revokedAt      DateTime?             @map("revoked_at") @db.Timestamptz(6)
+  revokedBy      String?               @map("revoked_by") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  adminRole AdminRole? @relation(fields: [adminRoleId], references: [id], onDelete: Restrict)
+  inviter   User       @relation("AdminInviter", fields: [invitedBy], references: [id], onDelete: Restrict)
+  invitee   User?      @relation("AdminInvitee", fields: [acceptedBy], references: [id], onDelete: SetNull)
+  revoker   User?      @relation("AdminInvitationRevoker", fields: [revokedBy], references: [id], onDelete: SetNull)
+
+  @@index([email, status])
+  @@index([status, expiresAt])
+  @@map("admin_invitations")
+}
+
+model AccountStatusHistory {
+  id             String     @id @default(uuid()) @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  previousStatus UserStatus @map("previous_status")
+  newStatus      UserStatus @map("new_status")
+  reason         String     @db.Text
+  actorId        String     @map("actor_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User @relation("AccountStatusTarget", fields: [userId], references: [id], onDelete: Cascade)
+  actor User @relation("AccountStatusActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("account_status_history")
 }

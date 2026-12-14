@@ -102,8 +102,8 @@
 
 ### Phase 15 — Admin APIs
 - **TASK-15.1:** Implement `/admin/dashboard`, `/admin/payments*`, `POST /admin/payments/:id/refund`, `/admin/settlements*`, `/admin/doctors*` (invite, verify approve/request_changes/reject, suspend), `/admin/patients/:id`, and `PATCH /admin/accounts/:id` with `AuditLogInterceptor`.
-  - **Deps:** TASK-06.1, TASK-11.1, TASK-13.1 | **Files:** `apps/api/src/modules/admin/*`, `apps/api/src/common/interceptors/audit-log.interceptor.ts`
-  - **Acceptance:** Every admin mutation creates an `audit_logs` record; CSV export & Paymob refund execute cleanly. | **Tests:** Admin RBAC + refund/verification E2E tests. | **Status:** `TODO`
+  - **Deps:** TASK-06.1, TASK-11.1, TASK-13.1 | **Files:** `apps/api/src/modules/admin/*`
+  - **Acceptance:** Every admin mutation creates an `audit_logs` record; granular RBAC enforces least privilege; CSV export & Paymob refund execute cleanly. | **Tests:** Unit, integration, E2E, live workflow, and synthetic performance tests. | **Status:** `DONE` (core implemented locally; admin MFA & external providers remain production blockers). See [Phase 15 report](PHASE_15_REPORT.md) and [Production Release Blockers](PRODUCTION_RELEASE_BLOCKERS.md).
 
 ### Phase 16 — Security Hardening
 - **TASK-16.1:** Add Redis rate limiting on auth/scan/checkout routes, Helmet headers, strict CORS, magic-byte file verification, and `audit_logs` coverage check.

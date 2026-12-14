@@ -199,6 +199,8 @@ export const envSchema = z
     LIVEKIT_WS_URL: optionalNonEmptyString,
     LIVEKIT_API_KEY: optionalNonEmptyString,
     LIVEKIT_API_SECRET: secretMin32Optional,
+    ADMIN_INVITATION_EXPIRY_HOURS: z.coerce.number().int().min(1).max(168).default(48),
+    ADMIN_EXPORT_MAX_ROWS: z.coerce.number().int().min(100).max(25000).default(5000),
   })
   .transform((cfg) => ({
     ...cfg,

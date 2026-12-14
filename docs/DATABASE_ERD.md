@@ -237,3 +237,16 @@ erDiagram
 ```
 
 `processed_domain_events` tracks durable `audit_logs` and `chat_events` consumption independently by `event_key`. Unique `(user_id, dedup_key)` on `notifications` and unique `dedup_key` on `notification_deliveries` enforce idempotency across retries and reconciliation sweeps.
+
+## Phase 15 administrative RBAC & invitation relationships
+
+```mermaid
+erDiagram
+    users ||--o{ admin_role_assignments : holds
+    admin_roles ||--o{ admin_role_assignments : grants
+    users ||--o{ admin_invitations : invites
+    admin_roles o|--o{ admin_invitations : assigns
+    users ||--o{ account_status_history : records
+```
+
+Partial unique indexes enforce a single active assignment per `(user_id, role_id)` and a single pending invitation per lowercased email. Revoked assignments remain persisted to provide full administrative access history and immediate zero-permission enforcement.

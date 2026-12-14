@@ -76,3 +76,9 @@ PEND-05 remains open for merchant access, payout method, beneficiary verificatio
 3. **Notification Retention & Deletion Policy:** Permanent deletion of notification history is intentionally not implemented pending an approved retention period (`PEND-08`).
 4. **Quiet Hours & Frequency Caps:** No unapproved quiet-hour windows or marketing campaign rules have been invented.
 5. **Firebase Live Push Provisioning:** Real Android/iOS push delivery requires provisioning a Firebase project, Service Account / ADC credentials, and APNs key (`FCM=PENDING_CONFIGURATION`). See [Notification Reminder Policy](NOTIFICATION_REMINDER_POLICY.md) and [Notification Requirements Matrix](NOTIFICATION_REQUIREMENTS_MATRIX.md).
+
+## Phase 15 open decisions & production blockers
+
+1. **Administrator MFA:** TOTP / WebAuthn MFA for administrator accounts is not yet implemented and is tracked as a mandatory production release blocker.
+2. **Suspension Follow-Up Automation:** Suspending an account intentionally preserves medical/financial records and flags open paid consultations or pending settlements for manual administrative review rather than auto-cancelling or confiscating funds. Product must confirm final compensation/cancellation rules.
+3. **Consolidated Release Blocker Register:** All open requirements from Phases 01–15 are consolidated in [PRODUCTION_RELEASE_BLOCKERS.md](PRODUCTION_RELEASE_BLOCKERS.md).

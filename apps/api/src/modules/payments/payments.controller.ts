@@ -25,6 +25,7 @@ import {
 import { CheckoutResponse, PaymentView, AdminPaymentView, RefundView } from './payment-responses';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { AdminPermission, RequireAdminPermissions } from '../admin/admin-permissions';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthRateLimit } from '../../common/decorators/auth-rate-limit.decorator';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
@@ -136,18 +137,24 @@ export class AdminPaymentsController {
     private refund: RefundService,
     private reconciliation: PaymentReconciliationService,
   ) {}
-  @Get() list(@Query() q: unknown): Promise<AdminPaymentView[]> {
+  @Get()
+  @RequireAdminPermissions(AdminPermission.PAYMENTS_READ)
+  list(@Query() q: unknown): Promise<AdminPaymentView[]> {
     return this.payments.list(undefined, parse(historyInput, q));
   }
-  @Get('reviews') reviews(@Query() q: unknown): Promise<ReviewEvent[]> {
+  @Get('reviews')
+  @RequireAdminPermissions(AdminPermission.PAYMENTS_READ)
+  reviews(@Query() q: unknown): Promise<ReviewEvent[]> {
     return this.payments.reviews(parse(pageInput, q));
   }
   @ApiOkResponse({ type: AdminPaymentView })
   @Get(':ref')
+  @RequireAdminPermissions(AdminPermission.PAYMENTS_READ)
   detail(@Param('ref') ref: string): Promise<AdminPaymentView> {
     return this.payments.detail(ref);
   }
   @Post(':ref/refunds')
+  @RequireAdminPermissions(AdminPermission.PAYMENTS_REFUND)
   @ApiCreatedResponse({ type: RefundView })
   @ApiBody({
     schema: {
@@ -167,7 +174,10 @@ export class AdminPaymentsController {
   ): Promise<RefundView> {
     return this.refund.request(a.id, ref, parse(refundInput, b));
   }
-  @Post(':ref/reconcile') @HttpCode(200) async reconcile(
+  @Post(':ref/reconcile')
+  @RequireAdminPermissions(AdminPermission.PAYMENTS_RECONCILE)
+  @HttpCode(200)
+  async reconcile(
     @CurrentUser() a: AuthenticatedUser,
     @Param('ref') ref: string,
   ): Promise<AdminPaymentView> {

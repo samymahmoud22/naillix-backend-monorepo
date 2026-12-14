@@ -11,6 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { AdminPermission, RequireAdminPermissions } from '../admin/admin-permissions';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthRateLimit } from '../../common/decorators/auth-rate-limit.decorator';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
@@ -99,13 +100,16 @@ export class SubscriptionsController {
 @Controller({ path: 'admin/plans', version: '1' })
 export class PlanAdminController {
   constructor(private plans: PlansService) {}
-  @Get() @ApiOkResponse({ type: [PlanView] }) list(
-    @CurrentUser() a: AuthenticatedUser,
-    @Query() q: PlanFilter,
-  ): Promise<PlanView[]> {
+  @Get()
+  @RequireAdminPermissions(AdminPermission.SUBSCRIPTIONS_READ)
+  @ApiOkResponse({ type: [PlanView] })
+  list(@CurrentUser() a: AuthenticatedUser, @Query() q: PlanFilter): Promise<PlanView[]> {
     return this.plans.list(q, a);
   }
-  @Patch(':code') @ApiOkResponse({ type: PlanView }) update(
+  @Patch(':code')
+  @RequireAdminPermissions(AdminPermission.PLANS_MANAGE)
+  @ApiOkResponse({ type: PlanView })
+  update(
     @CurrentUser() a: AuthenticatedUser,
     @Param('code') code: string,
     @Body() i: PlanUpdate,

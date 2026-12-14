@@ -173,3 +173,40 @@ All routes require a valid JWT access token and return `Cache-Control: private, 
 | `DELETE` | `/api/v1/notifications/devices/:id` | Deactivate/remove an owned registered device |
 
 Notification preferences remain on `GET/PUT /api/v1/users/me/notification-preferences` (extended in Phase 14 with `emailEnabled`, `pushEnabled`, and `inAppEnabled`; `securityAndPaymentAlerts` remains immutable `true`). Full contract in [NOTIFICATIONS_MODULE.md](NOTIFICATIONS_MODULE.md).
+
+---
+
+## Phase 15 — Admin Dashboard, Granular RBAC, Invitations & Exports (`/api/v1/admin`)
+
+All `/api/v1/admin/*` routes (except `POST /api/v1/admin/invitations/accept`) require a valid JWT access token, `role = admin`, and the endpoint's granular `@RequireAdminPermissions(...)` grant evaluated live against PostgreSQL. All responses include `Cache-Control: private, no-store`.
+
+| Method | Path | Required Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/dashboard` | `dashboard:read` | Bounded operational KPIs |
+| `GET` | `/api/v1/admin/dashboard/financial` | `dashboard:financial` | Authoritative verified financial metrics (EGP) |
+| `GET` | `/api/v1/admin/roles` | `roles:manage` | List 8 system admin roles & permissions |
+| `GET` | `/api/v1/admin/roles/me` | Authenticated admin | Effective roles & permissions of caller |
+| `POST` | `/api/v1/admin/roles/assign` | `roles:manage` | Assign role within delegation scope (no self-assign) |
+| `POST` | `/api/v1/admin/roles/revoke` | `roles:manage` | Immediately revoke role (final `super_admin` protected) |
+| `GET` | `/api/v1/admin/roles/history` | `roles:manage` | Administrative role assignment/revocation history |
+| `POST` | `/api/v1/admin/invitations` | `invitations:manage` | Invite admin (with role) or doctor (token via email) |
+| `GET` | `/api/v1/admin/invitations` | `invitations:manage` | List invitations by status |
+| `POST` | `/api/v1/admin/invitations/:id/revoke` | `invitations:manage` | Revoke pending invitation |
+| `POST` | `/api/v1/admin/invitations/accept` | `@Public()` + token | Single-use invitation acceptance & password setup |
+| `GET` | `/api/v1/admin/patients` | `patients:read` | Non-clinical paginated patient list |
+| `GET` | `/api/v1/admin/patients/:id` | `patients:read` | Administrative patient detail (PHI/clinical excluded) |
+| `POST` | `/api/v1/admin/accounts/:id/suspend` | `accounts:suspend` | Atomic suspension, session/device revocation, review flags |
+| `POST` | `/api/v1/admin/accounts/:id/reactivate` | `accounts:suspend` | Audited reactivation of suspended account |
+| `GET` | `/api/v1/admin/accounts/:id/status-history` | `accounts:suspend` | Immutable suspension/reactivation history |
+| `GET` | `/api/v1/admin/appointments` | `appointments:read` | Operational appointment schedule list |
+| `GET` | `/api/v1/admin/consultations/:id` | `consultations:read` | Operational consultation detail (no notes/LiveKit tokens) |
+| `GET` | `/api/v1/admin/scans` | `scans:ops_read` | Operational AI scan job metadata (no images/predictions) |
+| `GET` | `/api/v1/admin/subscriptions` | `subscriptions:read` | Subscription & plan confirmation list |
+| `GET` | `/api/v1/admin/system/health` | `system:health_read` | Restricted operational status (no secrets/env vars) |
+| `GET` | `/api/v1/admin/jobs` | `jobs:read` | Queue & reconciliation failure summary |
+| `GET` | `/api/v1/admin/audit-logs` | `audit:read` | Cursor-paginated sanitized immutable audit logs |
+| `GET` | `/api/v1/admin/audit-logs/:id` | `audit:read` | Sanitized audit detail (access itself audited) |
+| `GET` | `/api/v1/admin/exports/payments.csv` | `exports:financial` | Bounded formula-injection-safe payments CSV (audited) |
+| `GET` | `/api/v1/admin/exports/patients.csv` | `exports:operational` | Bounded formula-injection-safe non-PHI patients CSV (audited) |
+
+Existing `/admin/doctors*`, `/admin/payments*`, `/admin/plans*`, and `/admin/settlements*` controllers are reused without duplication and now also enforce granular `@RequireAdminPermissions(...)`. Full contract in [ADMIN_MODULE.md](ADMIN_MODULE.md) and [ADMIN_PERMISSIONS_MATRIX.md](ADMIN_PERMISSIONS_MATRIX.md).

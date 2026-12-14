@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { AdminPermission, RequireAdminPermissions } from '../admin/admin-permissions';
 import { RequireActiveSubscription } from '../../common/decorators/active-subscription.decorator';
 import { RequireVerifiedDoctor } from '../../common/decorators/verified-doctor.decorator';
 import { AuthRateLimit } from '../../common/decorators/auth-rate-limit.decorator';
@@ -114,30 +115,35 @@ export class SettlementAdminController {
     private service: AdminSettlements,
   ) {}
   @Get()
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_READ)
   @ApiOkResponse({ type: [SettlementView] })
   list(@CurrentUser() a: Actor, @Query() q: AdminQuery): Promise<SettlementView[]> {
     this.auth.require(a, 'REVIEWERS');
     return this.reports.list(q);
   }
   @Get('report')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_READ)
   @ApiOkResponse({ type: Summary })
   report(@CurrentUser() a: Actor, @Query() q: Overview): Promise<Summary> {
     this.auth.require(a, 'REVIEWERS');
     return this.earnings.summary(undefined, q);
   }
   @Get('issues')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_READ)
   @ApiOkResponse({ type: [IssueView] })
   issues(@CurrentUser() a: Actor, @Query() q: History): Promise<IssueView[]> {
     this.auth.require(a, 'REVIEWERS');
     return this.reports.issues(q);
   }
   @Get('audit')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_READ)
   @ApiOkResponse({ type: [AuditView] })
   audit(@CurrentUser() a: Actor, @Query() q: History): Promise<AuditView[]> {
     this.auth.require(a, 'REVIEWERS');
     return this.reports.audit(q);
   }
   @Get('export')
+  @RequireAdminPermissions(AdminPermission.EXPORTS_FINANCIAL)
   @ApiProduces('text/csv')
   @ApiOkResponse({ type: String })
   @Header('Content-Type', 'text/csv')
@@ -147,12 +153,14 @@ export class SettlementAdminController {
     return this.reports.csv(a.id, q);
   }
   @Get(':id')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_READ)
   @ApiOkResponse({ type: SettlementView })
   detail(@CurrentUser() a: Actor, @Param('id', ParseUUIDPipe) id: string): Promise<SettlementView> {
     this.auth.require(a, 'REVIEWERS');
     return this.reports.detail(id);
   }
   @Post(':id/approve')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_APPROVE)
   @ApiCreatedResponse({ type: StatusView })
   async approve(
     @CurrentUser() a: Actor,
@@ -163,6 +171,7 @@ export class SettlementAdminController {
     return { status: await this.service.decide(a, id, 'approved') };
   }
   @Post(':id/review')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_APPROVE)
   @ApiCreatedResponse({ type: StatusView })
   async review(
     @CurrentUser() a: Actor,
@@ -173,6 +182,7 @@ export class SettlementAdminController {
     return { status: await this.service.decide(a, id, 'review') };
   }
   @Post(':id/payout')
+  @RequireAdminPermissions(AdminPermission.SETTLEMENTS_EXECUTE)
   @ApiCreatedResponse({ type: StatusView })
   @ApiServiceUnavailableResponse({
     description: 'PENDING_PROVIDER_CONFIGURATION. External transfers disabled.',

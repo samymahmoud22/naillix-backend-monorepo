@@ -168,3 +168,10 @@ Apply configuration through controlled deployment and restart all API instances 
 | `APPOINTMENT_REMINDER_LEAD_MINUTES` | Blank (disabled) | Positive integer (1–10080) enables scheduled appointment reminders; blank keeps reminders disabled pending product approval |
 | `SUBSCRIPTION_EXPIRING_LEAD_DAYS` | Blank (disabled) | Positive integer (1–30) enables subscription expiring reminders; blank keeps reminders disabled pending product approval |
 | `CHAT_SUPPRESS_PUSH_WHEN_ONLINE` | `true` | Suppresses redundant push notifications when the recipient has an active `/notifications` or `/chat` online session |
+
+## Phase 15 admin dashboard configuration
+
+| Variable | Default / Validation | Description |
+|---|---|---|
+| `ADMIN_INVITATION_EXPIRY_HOURS` | `48` (1–168) | Single-use expiration window in hours for administrator and doctor invitation tokens |
+| `ADMIN_EXPORT_MAX_ROWS` | `5000` (100–25000) | Hard upper bound on rows returned per administrative CSV export |

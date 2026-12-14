@@ -272,6 +272,12 @@ SHA-256 credential digest primary key, consultation UUID foreign key with cascad
 - **`notification_deliveries` (Migration #12):** `id (PK)`, `notification_id (FK -> notifications.id ON DELETE CASCADE)`, `channel (NotificationChannel: in_app|realtime|push|email)`, `device_registration_id (FK -> device_registrations.id ON DELETE SET NULL)`, `dedup_key (VARCHAR(180), UNIQUE)`, `status (NotificationDeliveryStatus: pending|sent|failed|dead_letter|skipped)`, `attempts`, `provider_message_id`, `last_error_code`, `last_error_message`, `next_retry_at`, `delivered_at`, `created_at`, `updated_at`.
 - **`processed_domain_events` (Migration #12):** `event_key (VARCHAR(160), PK)`, `source_table (VARCHAR(40))`, `event_type (VARCHAR(80))`, `processed_at (TIMESTAMPTZ)`. Guarantees idempotent consumption of committed `audit_logs` and `chat_events` across restarts and worker retries.
 
+### Phase 15 — Administrative RBAC, Invitations & Account Status History (Migration #13 `20261214183000_admin_rbac_and_invitations`)
+- **`admin_roles`:** `id (PK)`, `code (UNIQUE VARCHAR(50))`, `name`, `description`, `permissions (TEXT[])`, `is_system`, `created_at`, `updated_at`. Seeded idempotently with 8 system admin roles.
+- **`admin_role_assignments`:** `id (PK)`, `user_id (FK -> users.id ON DELETE CASCADE)`, `role_id (FK -> admin_roles.id ON DELETE RESTRICT)`, `assigned_by`, `assigned_at`, `revoked_at`, `revoked_by`. Partial unique index `uq_admin_active_role_assignment` on `(user_id, role_id) WHERE revoked_at IS NULL`.
+- **`admin_invitations`:** `id (PK)`, `email`, `target_user_role (admin|doctor)`, `admin_role_id (FK -> admin_roles.id NULL)`, `token_hash (CHAR(64) UNIQUE)`, `status (AdminInvitationStatus: pending|accepted|revoked|expired)`, `invited_by`, `accepted_by`, `expires_at`, `accepted_at`, `revoked_at`, `revoked_by`, `created_at`. Partial unique index `uq_admin_pending_invitation_email` on `(LOWER(email)) WHERE status = 'pending'`.
+- **`account_status_history`:** `id (PK)`, `user_id (FK -> users.id ON DELETE CASCADE)`, `previous_status`, `new_status`, `reason`, `actor_id (FK -> users.id ON DELETE RESTRICT)`, `created_at`. Immutable suspension/reactivation ledger.
+
 ---
 
 ## 6. Subscriptions, Payments (Paymob), Invoices & Settlements

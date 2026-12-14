@@ -79,3 +79,7 @@ FR-33 and TASK-13.1 map doctor earnings, payment history, masked destination, Tu
 ## Phase 14 coverage
 
 FR-25 and TASK-14.1 map the Notification Center, unread badges, notification preferences, device token lifecycle, transactional email dispatch, and `/notifications` realtime updates to `NotificationsModule`. Unit, PostgreSQL/Redis integration, HTTP/Socket.IO E2E, Mailpit, and two-process Redis adapter tests verify idempotency, privacy redaction, preference routing, mandatory security/payment enforcement, device rotation/logout cleanup, and crash recovery. Live Firebase push delivery remains `PENDING_CONFIGURATION` and reminder intervals remain disabled pending product approval. See [Notification Requirements Matrix](NOTIFICATION_REQUIREMENTS_MATRIX.md) and [Phase 14 report](PHASE_14_REPORT.md).
+
+## Phase 15 coverage
+
+FR-31 through FR-34 and TASK-15.1 map the Admin Portal (Dashboard KPIs, Financial Overview, Patient Detail, Doctor & Verification Queue, Account Suspension, Invitations, Role Management, Operational Views, Audit Logs, and Sanitized CSV Exports) to `AdminModule` while reusing existing Verification, Payments, Plans, and Settlements controllers. Unit, PostgreSQL/Redis integration, synthetic performance benchmarks, and live multi-role E2E suites verify least-privilege enforcement, immediate role revocation, anti-escalation, medical/financial privacy boundaries, and formula-safe exports. See [Admin Requirements Matrix](ADMIN_REQUIREMENTS_MATRIX.md) and [Phase 15 report](PHASE_15_REPORT.md).
