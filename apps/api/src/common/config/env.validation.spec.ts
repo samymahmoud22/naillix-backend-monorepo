@@ -47,6 +47,7 @@ describe('validateEnv', () => {
       AI_SERVICE_URL: 'http://ai-service.internal:8000',
       AI_SERVICE_API_KEY: 'synthetic_internal_ai_api_key',
       PAYMOB_HMAC_SECRET: 'synthetic_paymob_hmac_secret',
+      ADMIN_MFA_REQUIRED: 'true',
     });
 
     expect(config.NODE_ENV).toBe('production');

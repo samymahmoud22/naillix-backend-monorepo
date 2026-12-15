@@ -279,6 +279,13 @@ export const envSchema = z
           message: 'Wildcard CORS origin "*" is forbidden when NODE_ENV=production',
         });
       }
+      if (!cfg.ADMIN_MFA_REQUIRED) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['ADMIN_MFA_REQUIRED'],
+          message: 'ADMIN_MFA_REQUIRED must be true when NODE_ENV=production',
+        });
+      }
       if (cfg.DATABASE_URL && /naillix_dev_password|postgres:postgres@/i.test(cfg.DATABASE_URL)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

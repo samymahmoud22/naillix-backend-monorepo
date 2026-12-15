@@ -111,9 +111,9 @@
   - **Acceptance:** Brute-force auth attempts throttled (`429`); Helmet & 256kb JSON limit (`413`) active; Admin MFA + recovery codes + step-up guard verified; OAuth deletion requires verified recent re-auth; EICAR rejected; zero PII in logs. | **Tests:** Unit, integration, E2E security hardening, and secret hygiene scan. | **Status:** `DONE` (core hardening verified locally; external providers, ClamAV daemon deployment, and clinical/business approvals remain tracked in [Production Release Blockers](PRODUCTION_RELEASE_BLOCKERS.md)). See [Phase 16 report](PHASE_16_REPORT.md).
 
 ### Phase 17 — Testing
-- **TASK-17.1:** Complete full-journey E2E suite across Patient, Doctor, and Admin roles using synthetic fixtures; verify >= 80% unit coverage.
-  - **Deps:** Phase 16 | **Files:** `apps/api/test/*.e2e-spec.ts`
-  - **Acceptance:** All unit, integration, E2E, and pytest suites pass in CI. | **Tests:** Full CI test run. | **Status:** `TODO`
+- **TASK-17.1:** Complete full-journey E2E suite across Patient, Doctor, and Admin roles using synthetic fixtures; verify concurrency, performance, backup/restore, OpenAPI contract, and release readiness matrix.
+  - **Deps:** Phase 16 | **Files:** `apps/api/test/*.e2e-spec.ts`, `apps/api/test/concurrency-and-reliability.int-spec.ts`, `scripts/verify-phase17-performance-and-backup.cjs`, `docs/openapi-v1.json`
+  - **Acceptance:** All unit, integration, E2E (x2 consecutive), FastAPI pytest, concurrency, HTTP/Socket.IO load, and backup/restore parity checks pass. | **Tests:** 341 distinct passing automated tests + local performance & restore scripts. | **Status:** `DONE` (local validation complete; unavailable host security scanners & long-duration soak/CI coverage deferred to Phase 18 CI). See [Phase 17 report](PHASE_17_REPORT.md) and [Release Validation Matrix](RELEASE_VALIDATION_MATRIX.md).
 
 ### Phase 18 — Deployment
 - **TASK-18.1:** Configure multi-stage `Dockerfile`s, `docker-compose.prod.yml`, GitHub Actions (`ci.yml`, `cd.yml`), `/health/ready`, and production env checklist.

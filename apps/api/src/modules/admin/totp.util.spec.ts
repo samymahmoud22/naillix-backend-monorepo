@@ -132,9 +132,13 @@ describe('Phase 16 — TOTP MFA, ClamAV INSTREAM & Env Hardening (unit)', () => 
       AI_SERVICE_API_KEY: 'd'.repeat(32),
       PAYMOB_HMAC_SECRET: 'e'.repeat(32),
       API_CORS_ORIGINS: 'https://app.naillix.com',
+      ADMIN_MFA_REQUIRED: 'true',
     };
 
     expect(() => validateEnv({ ...baseProdEnv, API_CORS_ORIGINS: '*' })).toThrow(/Wildcard CORS/i);
+    expect(() => validateEnv({ ...baseProdEnv, ADMIN_MFA_REQUIRED: 'false' })).toThrow(
+      /ADMIN_MFA_REQUIRED/i,
+    );
     expect(() =>
       validateEnv({
         ...baseProdEnv,

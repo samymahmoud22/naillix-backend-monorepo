@@ -177,3 +177,7 @@ Phase 15 adds centralized platform administration (`AdminModule`) with 8 least-p
 ## Security hardening & vulnerability assessment
 
 Phase 16 adds Helmet HTTP security headers, explicit `256kb` JSON payload limits (`413`), production CORS/credential validation, RFC 6238 Administrator TOTP MFA with AES-256-GCM secret storage, 8 single-use recovery codes, and `@RequireRecentMfa()` step-up enforcement (`/api/v1/admin/mfa/*`; 143 Swagger paths, 159 operations), verified OAuth recent reauthentication for passwordless account deletion (`TASK-04.3`), and a ClamAV `INSTREAM` + EICAR fail-closed malware scanner adapter. See [Phase 16 report](docs/PHASE_16_REPORT.md), [Security Audit Report](docs/SECURITY_AUDIT_REPORT.md), [Vulnerability Register](docs/VULNERABILITY_REGISTER.md), and [Production Release Blockers](docs/PRODUCTION_RELEASE_BLOCKERS.md).
+
+## Comprehensive testing, performance & release validation
+
+Phase 17 verifies 341 distinct passing automated tests (150 unit, 92 integration, 80 E2E verified twice consecutively, 19 FastAPI pytest), 10/25/50-client booking concurrency, 20x financial concurrency & append-only ledger enforcement, PostgreSQL `EXPLAIN ANALYZE` query plans, local HTTP baseline/spike (`664–757 RPS`) & Socket.IO load, live OpenAPI contract export ([openapi-v1.json](docs/openapi-v1.json)), and isolated PostgreSQL backup/restore parity. See [Phase 17 report](docs/PHASE_17_REPORT.md), [Performance Test Report](docs/PERFORMANCE_TEST_REPORT.md), and [Release Validation Matrix](docs/RELEASE_VALIDATION_MATRIX.md).

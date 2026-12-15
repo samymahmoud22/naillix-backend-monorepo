@@ -34,3 +34,7 @@
 
 ## 3. CI Quality Gates (GitHub Actions)
 Every PR runs: `eslint`, `tsc --noEmit`, `jest` unit tests, `prisma migrate deploy` + integration/E2E suite against Postgres/Redis service containers, and `pytest` on `apps/ai-service`.
+
+## Phase 17 additions
+- **Concurrency & Ledger Invariants:** `apps/api/test/concurrency-and-reliability.int-spec.ts` exercises 10/25/50-client booking slot races, 20x concurrent payment captures, 15x concurrent ledger entries, append-only `finance_entries` trigger enforcement, notification event backlog draining, and PostgreSQL `EXPLAIN ANALYZE` query plans.
+- **Load, OpenAPI & Backup/Restore Verification:** `scripts/verify-phase17-performance-and-backup.cjs` validates HTTP baseline/spike read workloads, concurrent Socket.IO unauthorized rejection, OpenAPI artifact export (`docs/openapi-v1.json`), and isolated PostgreSQL `pg_dump` -> `psql` restore parity without touching `naillix_dev`. See [PHASE_17_REPORT.md](PHASE_17_REPORT.md).

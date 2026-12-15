@@ -87,3 +87,7 @@ FR-31 through FR-34 and TASK-15.1 map the Admin Portal (Dashboard KPIs, Financia
 ## Phase 16 security hardening coverage
 
 TASK-16.1 and TASK-04.3 implement Helmet HTTP security headers, 256kb JSON payload limits (`413`), production CORS/credential validation, RFC 6238 Admin TOTP MFA + recovery codes + `@RequireRecentMfa()` step-up enforcement, verified OAuth recent reauthentication for passwordless account deletion, and ClamAV `INSTREAM` + EICAR fail-closed malware scanning. See [Security Audit Report](SECURITY_AUDIT_REPORT.md), [Vulnerability Register](VULNERABILITY_REGISTER.md), and [Phase 16 report](PHASE_16_REPORT.md).
+
+## Phase 17 release validation coverage
+
+TASK-17.1 validates cross-role journeys, 10/25/50-client booking concurrency, 20x financial concurrency + append-only ledger enforcement, PostgreSQL `EXPLAIN ANALYZE` plans, local HTTP baseline/spike & Socket.IO load, OpenAPI contract export (`docs/openapi-v1.json`), and PostgreSQL backup/restore parity. `TASK-07.2` remains explicitly preserved as `PENDING_IMPLEMENTATION`. See [Requirements-to-Test Matrix](REQUIREMENTS_TEST_MATRIX.md) and [Phase 17 report](PHASE_17_REPORT.md).
