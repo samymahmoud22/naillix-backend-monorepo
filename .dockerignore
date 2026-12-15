@@ -1,24 +1,29 @@
-node_modules
-**/node_modules
-dist
-**/dist
-coverage
-**/coverage
+# Version control & IDE
 .git
 .gitignore
+.vscode
+.idea
+
+# Environment & secrets
 .env
 .env.*
-figma-design.json
-figma-design-new.json
+!.env.example
+!.env.production.example
+
+# Dependencies & build caches
+node_modules
+apps/api/node_modules
+apps/api/dist
+apps/api/coverage
+apps/ai-service/.venv
+apps/ai-service/__pycache__
+apps/ai-service/.pytest_cache
+
+# Design exports, documentation & local dumps
 figma-design*.json
 figma_extracted
 docs
-scripts
-.venv
-**/.venv
-__pycache__
-**/__pycache__
-.pytest_cache
-**/.pytest_cache
+scripts/extract-figma.js
+*.dump
+*.sql
 *.log
-README.md

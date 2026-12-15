@@ -17,9 +17,11 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
 **/.env
 **/.env.*
 !**/.env.example
+!**/.env.production.example
 
 # Figma source & extracted artifacts (excluded per architecture rules)
 figma-design.json

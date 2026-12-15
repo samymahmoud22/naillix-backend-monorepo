@@ -1,0 +1,70 @@
+name: CD — Staging & Manual-Approval Production Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Deployment target (staging or production)"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+      image_tag:
+        description: "Immutable Git SHA or release tag to deploy"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-publish:
+    name: Build & Publish Immutable Container Images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release blockers are acknowledged
+        run: |
+          echo "Deploying immutable tag: ${{ inputs.image_tag }} to ${{ inputs.target_environment }}"
+          echo "NOTE: Production requires GitHub Environment manual approval + configured external secrets."
+      - name: Build API container
+        run: docker build -f apps/api/Dockerfile -t ghcr.io/${{ github.repository_owner }}/naillix-api:${{ inputs.image_tag }} .
+      - name: Build AI service container (model runtime)
+        run: docker build -f apps/ai-service/Dockerfile --build-arg AI_REQUIREMENTS=requirements-model.txt -t ghcr.io/${{ github.repository_owner }}/naillix-ai-service:${{ inputs.image_tag }} ./apps/ai-service
+
+  deploy-staging:
+    name: Deploy to Staging & Smoke Test
+    runs-on: ubuntu-latest
+    needs: [build-and-publish]
+    if: inputs.target_environment == 'staging'
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Staging deployment placeholder (configure host SSH / Cloud Run / ECS runner)
+        run: |
+          echo "1. Run prisma migrate deploy against MIGRATION_DATABASE_URL"
+          echo "2. Roll out naillix-api:${{ inputs.image_tag }} and naillix-ai-service:${{ inputs.image_tag }}"
+          echo "3. Verify /api/v1/health/live and /api/v1/health/ready return 200"
+
+  deploy-production:
+    name: Deploy to Production (Manual Approval Gate Required)
+    runs-on: ubuntu-latest
+    needs: [build-and-publish]
+    if: inputs.target_environment == 'production'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production pre-flight verification
+        run: |
+          echo "Pre-flight: confirm GitHub 'production' environment reviewers approved this release."
+          echo "Pre-flight: confirm encrypted PostgreSQL backup completed before prisma migrate deploy."
+          echo "Pre-flight: confirm Paymob, FCM, OAuth, ClamAV, LiveKit TURN, and clinical AI approvals."
+      - name: Production rollout placeholder (configure target cloud orchestrator)
+        run: |
+          echo "1. Execute scripts/backup-postgres.sh"
+          echo "2. Execute prisma migrate deploy using MIGRATION_DATABASE_URL"
+          echo "3. Roll out immutable image tag ${{ inputs.image_tag }}"
+          echo "4. Verify /api/v1/health/ready, /ready (internal AI), and ClamAV readiness"

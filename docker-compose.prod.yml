@@ -1,0 +1,219 @@
+# ==============================================================================
+# Naillix Backend — Production-Like Container Topology
+# ==============================================================================
+# Network isolation:
+#   - public_edge: Only Nginx exposes ports 80/443 to the host.
+#   - private_mesh: Internal-only bridge (`internal: true`) for API, AI service,
+#     ClamAV, PostgreSQL, Redis, and MinIO. None of these publish host ports.
+#
+# Usage (never commit real secrets; inject via secret manager or .env.production):
+#   docker compose -f docker-compose.prod.yml --env-file .env.production config
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+# ==============================================================================
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: naillix-edge-nginx
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${TLS_CERTS_DIR:-./infra/nginx/certs}:/etc/nginx/certs:ro
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - public_edge
+      - private_mesh
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: naillix-api:${IMAGE_TAG:-latest}
+    container_name: naillix-api-prod
+    restart: unless-stopped
+    env_file:
+      - ${PROD_ENV_FILE:-.env.production.example}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      ADMIN_MFA_REQUIRED: "true"
+      MALWARE_SCAN_ENABLED: "true"
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      AI_SERVICE_URL: http://ai-service:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health/ready > /dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - private_mesh
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+
+  ai-service:
+    build:
+      context: ./apps/ai-service
+      dockerfile: Dockerfile
+      args:
+        AI_REQUIREMENTS: requirements-model.txt
+    image: naillix-ai-service:${IMAGE_TAG:-latest}
+    container_name: naillix-ai-service-prod
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      AI_MODEL_MODE: real
+      AI_MODEL_DIR: /models
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?Set AI_SERVICE_API_KEY}
+      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-15000}
+    volumes:
+      - type: bind
+        source: ${AI_MODEL_HOST_DIR:?Set AI_MODEL_HOST_DIR to verified border95 artifact directory}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    networks:
+      - private_mesh
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 3G
+
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: naillix-clamav-prod
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "false"
+      CLAMAV_NO_CLAMD: "false"
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      retries: 5
+      start_period: 120s
+    networks:
+      - private_mesh
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 2G
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: naillix-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-naillix_prod}
+      POSTGRES_USER: ${POSTGRES_USER:-naillix_migrator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-naillix_migrator} -d ${POSTGRES_DB:-naillix_prod}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - private_mesh
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  redis:
+    image: redis:7-alpine
+    container_name: naillix-redis-prod
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis_prod_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:?Set REDIS_PASSWORD} ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - private_mesh
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+
+networks:
+  public_edge:
+    driver: bridge
+  private_mesh:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:
+  clamav_db:

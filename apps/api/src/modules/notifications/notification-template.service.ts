@@ -14,6 +14,8 @@ export type NotificationTemplateKey =
   | 'scan.submitted'
   | 'scan.completed'
   | 'scan.failed'
+  | 'scan.reviewed'
+  | 'scan.retake_requested'
   | 'appointment.created'
   | 'appointment.confirmed'
   | 'appointment.rescheduled'
@@ -246,6 +248,30 @@ const TEMPLATES: Readonly<Record<NotificationTemplateKey, TemplateEntry>> = {
     ar: {
       title: 'تعذر إكمال تحليل فحص الأظافر',
       body: 'لم نتمكن من إكمال تحليل الفحص الأخير. افتح التطبيق لإعادة المحاولة بصور واضحة.',
+    },
+    buildDeepLink: (id) => (id ? `naillix://scans/${id}` : 'naillix://scans'),
+  },
+  'scan.reviewed': {
+    category: NotificationCategory.ai_scan,
+    en: {
+      title: 'Doctor review available for your nail scan',
+      body: 'A verified doctor has added a professional review for your nail scan. Open Naillix to read it.',
+    },
+    ar: {
+      title: 'مراجعة الطبيب جاهزة لفحص الأظافر',
+      body: 'أضاف طبيب معتمد مراجعة مهنية لفحص الأظافر الخاص بك. افتح تطبيق Naillix لقراءتها.',
+    },
+    buildDeepLink: (id) => (id ? `naillix://scans/${id}` : 'naillix://scans'),
+  },
+  'scan.retake_requested': {
+    category: NotificationCategory.ai_scan,
+    en: {
+      title: 'New nail photo requested by your doctor',
+      body: 'Your doctor requested clearer photos for your recent nail scan. Open Naillix to see the guidance.',
+    },
+    ar: {
+      title: 'طلب الطبيب إعادة تصوير الأظافر',
+      body: 'طلب طبيبك صورًا أوضح لفحص الأظافر الأخير. افتح تطبيق Naillix لعرض الإرشادات.',
     },
     buildDeepLink: (id) => (id ? `naillix://scans/${id}` : 'naillix://scans'),
   },

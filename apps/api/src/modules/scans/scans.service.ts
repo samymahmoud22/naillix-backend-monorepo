@@ -46,7 +46,10 @@ export interface ScanDetail
     url: string | null;
     dimensions?: { width: number; height: number } | null;
   }[];
-  doctorReviews: Pick<ScanReview, 'actionType' | 'assessmentText' | 'createdAt'>[];
+  doctorReviews: Pick<
+    ScanReview,
+    'id' | 'actionType' | 'assessmentText' | 'retakeReasons' | 'createdAt'
+  >[];
   source: 'simulation' | 'screening' | null;
   fullAccess: boolean;
   report: z.infer<typeof reportSchema> | null;
@@ -285,7 +288,13 @@ export class ScansService {
           orderBy: { sortOrder: 'asc' },
         },
         reviews: {
-          select: { actionType: true, assessmentText: true, createdAt: true },
+          select: {
+            id: true,
+            actionType: true,
+            assessmentText: true,
+            retakeReasons: true,
+            createdAt: true,
+          },
           orderBy: { createdAt: 'desc' },
         },
         isReportUnlocked: true,

@@ -41,6 +41,7 @@ import { AuthRateLimit } from '../../common/decorators/auth-rate-limit.decorator
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { ScanHistoryQuery, ScanInput, symptoms } from './scan.dto';
 import { ScansService, type ScanSummary, type ScanHistory, type ScanDetail } from './scans.service';
+import { ScanReviewsService, type ScanReviewsHistoryResponse } from './scan-reviews.service';
 
 const upload = FilesInterceptor('images', 10, {
   limits: { files: 10, fileSize: 10 * 1024 * 1024, fields: 10, fieldSize: 8192, parts: 20 },
@@ -112,7 +113,10 @@ const imageResult: SchemaObject = {
 @Roles('patient')
 @Controller('scans')
 export class ScansController {
-  constructor(private readonly scans: ScansService) {}
+  constructor(
+    private readonly scans: ScansService,
+    private readonly scanReviews: ScanReviewsService,
+  ) {}
   @Post()
   @UseInterceptors(upload)
   @AuthRateLimit({ keyPrefix: 'scan-create' })
@@ -244,8 +248,10 @@ export class ScansController {
           items: {
             type: 'object',
             properties: {
+              id: { type: 'string', format: 'uuid' },
               assessmentText: { type: 'string', nullable: true },
               actionType: { type: 'string' },
+              retakeReasons: { type: 'array', items: { type: 'string' } },
               createdAt: { type: 'string', format: 'date-time' },
             },
           },
@@ -259,6 +265,20 @@ export class ScansController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ScanDetail> {
     return this.scans.detail(actor, id);
+  }
+  @Get(':id/reviews')
+  @Roles('patient', 'doctor')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    summary:
+      'Retrieve chronological doctor scan review and photo retake history for an authorized patient or linked verified Pro doctor',
+  })
+  @ApiOkResponse({ description: 'Ordered scan review history' })
+  reviews(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ScanReviewsHistoryResponse> {
+    return this.scanReviews.listReviewsForScan(actor, id);
   }
   @Get(':id/pdf')
   @Header('Cache-Control', 'private, no-store')

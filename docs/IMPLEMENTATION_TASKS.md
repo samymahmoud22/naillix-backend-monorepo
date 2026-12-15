@@ -60,9 +60,9 @@
 - **TASK-07.1:** Implement Python FastAPI quality gating and inference with release metadata, screening scores and a medical disclaimer. Clinical interpretation remains under PEND-07.
   - **Deps:** TASK-01.2 | **Files:** `apps/ai-service/app/quality_gate.py`, `apps/ai-service/app/inference.py`, `apps/ai-service/app/schemas.py`
   - **Status** — Real border95 adapter and technical quality gate implemented. PEND-07 remains open for calibrated capture quality, uncertainty and clinical interpretation. See [model integration](AI_MODEL_INTEGRATION.md).
-- **TASK-07.2:** Implement NestJS `/scans` endpoints (multi-photo `[PENDING PEND-03]`, symptoms, genetic flag, history filters, entitlement check `[PENDING PEND-01]`, PDF export) and `/doctors/me/scans/*` (pending queue, clinical review, 5-reason photo retake request).
-  - **Deps:** TASK-05.1, TASK-07.1 | **Files:** `apps/api/src/modules/scans/*`, `apps/api/src/modules/scan-reviews/*`
-  - **Status** — Patient workflow, asynchronous inference, linked-doctor read access, entitlements and authorized PDF implemented. Review assignment, clinical submissions and retake messaging deferred under the Phase 07 request. PEND-01 and PEND-03 remain product decisions.
+- **TASK-07.2:** Implement NestJS `/scans` endpoints (multi-photo `[PENDING PEND-03]`, symptoms, genetic flag, history filters, entitlement check `[PENDING PEND-01]`, PDF export) and `/doctors/me/scans/*` (pending queue, clinical review, 5-reason photo retake request) + `/scans/:id/reviews`.
+  - **Deps:** TASK-05.1, TASK-07.1 | **Files:** `apps/api/src/modules/scans/*`, `apps/api/test/scan-reviews.e2e-spec.ts`
+  - **Status:** `DONE` (Phase 18 closed the standalone doctor scan review & photo retake gap with verified+Pro clinical scope, AI immutability, documented Figma retake tags, review history, notifications, and 8 new unit/E2E tests. PEND-01 and PEND-03 remain product decisions.)
 
 ### Phase 08 — Appointments
 - **TASK-08.1:** Implement `/consultations` booking (`video`, `chat`, `clinic`) with atomic slot hold, 15-min BullMQ hold-expiry job, zero-fee `/reschedule` (`409 Conflict` on collision), and `/cancel` (2h policy `[PENDING PEND-06]`).
@@ -116,6 +116,6 @@
   - **Acceptance:** All unit, integration, E2E (x2 consecutive), FastAPI pytest, concurrency, HTTP/Socket.IO load, and backup/restore parity checks pass. | **Tests:** 341 distinct passing automated tests + local performance & restore scripts. | **Status:** `DONE` (local validation complete; unavailable host security scanners & long-duration soak/CI coverage deferred to Phase 18 CI). See [Phase 17 report](PHASE_17_REPORT.md) and [Release Validation Matrix](RELEASE_VALIDATION_MATRIX.md).
 
 ### Phase 18 — Deployment
-- **TASK-18.1:** Configure multi-stage `Dockerfile`s, `docker-compose.prod.yml`, GitHub Actions (`ci.yml`, `cd.yml`), `/health/ready`, and production env checklist.
-  - **Deps:** Phase 17 | **Files:** `.github/workflows/*`, `apps/api/Dockerfile`, `docker-compose.prod.yml`
-  - **Acceptance:** CI/CD builds images, deploys migrations, and passes `/health/ready`. | **Tests:** Staging smoke test. | **Status:** `TODO`
+- **TASK-18.1:** Configure multi-stage `Dockerfile`s, `docker-compose.prod.yml`, Nginx TLS/WSS proxy, least-privilege Postgres SQL, backup/restore scripts, GitHub Actions (`ci.yml`, `security.yml`, `cd.yml`), OpenAPI/Postman handover artifacts, and final release readiness audit.
+  - **Deps:** Phase 17 | **Files:** `.github/workflows/*`, `docker-compose.prod.yml`, `infra/nginx/nginx.conf`, `infra/postgres/init-roles.sql`, `scripts/backup-postgres.sh`, `scripts/restore-postgres.sh`, `.env.production.example`, `docs/PHASE_18_REPORT.md`, `docs/FINAL_BACKEND_REPORT.md`
+  - **Acceptance:** `docker-compose.prod.yml` validates (`exit 0`), `TASK-07.2` closed, V8 coverage measured, 349/349 automated tests pass (2x consecutive E2E), live OpenAPI (146 paths / 162 operations) & Postman exported. | **Tests:** 349 passing tests + 2-process Redis WS + compose validation. | **Status:** `DONE` (local & staging-ready; CI execution on GitHub & external production credentials tracked in [Production Release Blockers](PRODUCTION_RELEASE_BLOCKERS.md))

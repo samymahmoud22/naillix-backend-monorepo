@@ -3,6 +3,8 @@ services:
     build:
       args:
         AI_REQUIREMENTS: requirements-model.txt
+    environment:
+      AI_MODEL_DIR: /models
     volumes:
       - type: bind
         source: ${AI_MODEL_DIR:?Set AI_MODEL_DIR to the verified model directory}

@@ -1,0 +1,79 @@
+name: Security — Dependency, Secret, SAST & Container Scans
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  dependency-audit:
+    name: npm & Python Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Production dependency audit (zero high/critical tolerated)
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Full workspace audit (high/critical gate)
+        run: npm audit --audit-level=high
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r apps/ai-service/requirements.txt
+
+  secret-scan:
+    name: Gitleaks Secret Detection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-scan:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep ci --config p/typescript --config p/python --config p/owasp-top-ten --config p/secrets --error
+        env:
+          SEMGREP_SEND_METRICS: off
+
+  container-scan:
+    name: Trivy Filesystem & Container Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem scan (HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Build API image for Trivy scan
+        run: docker build -f apps/api/Dockerfile -t naillix-api:trivy .
+      - name: Trivy API container image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: naillix-api:trivy
+          severity: HIGH,CRITICAL
+          exit-code: "1"

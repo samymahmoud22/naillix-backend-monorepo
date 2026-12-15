@@ -1693,12 +1693,22 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
                           "assessmentText": {
                             "type": "string",
                             "nullable": true
                           },
                           "actionType": {
                             "type": "string"
+                          },
+                          "retakeReasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           },
                           "createdAt": {
                             "type": "string",
@@ -1789,6 +1799,53 @@
         ]
       }
     },
+    "/api/v1/scans/{id}/reviews": {
+      "get": {
+        "operationId": "ScansController_reviews_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordered scan review history"
+          },
+          "400": {
+            "description": "Invalid UUID, image, policy limit or input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or report entitlement required"
+          },
+          "404": {
+            "description": "Unknown, deleted or inaccessible scan"
+          },
+          "409": {
+            "description": "Duplicate submission, invalid state or report unavailable"
+          },
+          "413": {
+            "description": "Multipart upload exceeds the size limit"
+          }
+        },
+        "security": [
+          {
+            "jwt-access": []
+          }
+        ],
+        "summary": "Retrieve chronological doctor scan review and photo retake history for an authorized patient or linked verified Pro doctor",
+        "tags": [
+          "Scans"
+        ]
+      }
+    },
     "/api/v1/scans/{id}/pdf": {
       "get": {
         "operationId": "ScansController_pdf_v1",
@@ -1840,6 +1897,142 @@
         ],
         "tags": [
           "Scans"
+        ]
+      }
+    },
+    "/api/v1/doctors/me/scans/pending": {
+      "get": {
+        "operationId": "DoctorScanReviewsController_listPending_v1",
+        "parameters": [
+          {
+            "name": "reviewStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "pending",
+              "type": "string",
+              "enum": [
+                "pending",
+                "reviewed",
+                "retake_requested"
+              ]
+            }
+          },
+          {
+            "name": "aiStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "healthy",
+                "monitor",
+                "see_a_doctor",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated doctor scan review queue"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verified doctor with active Naillix Pro required"
+          }
+        },
+        "security": [
+          {
+            "jwt-access": []
+          }
+        ],
+        "summary": "List completed patient scans linked to the authenticated verified Pro doctor for clinical review",
+        "tags": [
+          "Doctor Scan Reviews"
+        ]
+      }
+    },
+    "/api/v1/doctors/me/scans/{scanId}/review": {
+      "post": {
+        "operationId": "DoctorScanReviewsController_submitReview_v1",
+        "parameters": [
+          {
+            "name": "scanId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScanReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scan review recorded and review status updated"
+          },
+          "400": {
+            "description": "Invalid review payload or undocumented retake reason"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verified doctor with active Naillix Pro required"
+          },
+          "404": {
+            "description": "Unknown, deleted, or out-of-scope scan"
+          },
+          "409": {
+            "description": "Scan is not in completed state"
+          }
+        },
+        "security": [
+          {
+            "jwt-access": []
+          }
+        ],
+        "summary": "Submit a standalone doctor clinical review or photo retake request with documented Figma retake reason tags",
+        "tags": [
+          "Doctor Scan Reviews"
         ]
       }
     },
@@ -7817,8 +8010,8 @@
     }
   },
   "info": {
-    "title": "Naillix Backend API",
-    "description": "Naillix nail-health platform API (Patient, Doctor & Admin). Medical Disclaimer: AI-generated results are informational and do not replace professional medical advice.",
+    "title": "Naillix API",
+    "description": "Naillix Telehealth & AI Nail Screening Backend API (v1)",
     "version": "1.0.0",
     "contact": {}
   },
@@ -7830,7 +8023,7 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http",
-        "description": "Enter short-lived JWT access token"
+        "in": "header"
       }
     },
     "schemas": {
@@ -8942,6 +9135,40 @@
       "Object": {
         "type": "object",
         "properties": {}
+      },
+      "CreateScanReviewDto": {
+        "type": "object",
+        "properties": {
+          "actionType": {
+            "type": "string",
+            "enum": [
+              "clinical_review",
+              "retake_request"
+            ]
+          },
+          "assessmentText": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Doctor professional review observations (required for clinical_review; optional guidance note for retake_request)."
+          },
+          "retakeReasons": {
+            "type": "array",
+            "description": "Confirmed Figma retake reason tags (required when actionType is retake_request).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Too blurry",
+                "Poor lighting",
+                "Wrong angle",
+                "Nail not fully visible",
+                "Too far away"
+              ]
+            }
+          }
+        },
+        "required": [
+          "actionType"
+        ]
       },
       "SlotDto": {
         "type": "object",

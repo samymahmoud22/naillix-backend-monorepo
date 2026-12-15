@@ -30,6 +30,8 @@ const TRACKED_AUDIT_ACTIONS = [
   'scan.submit',
   'scan.completed',
   'scan.failed',
+  'scan.reviewed',
+  'scan.retake_requested',
   'appointment.created',
   'appointment.confirmed',
   'appointment.rescheduled',
@@ -429,7 +431,9 @@ export class NotificationEventConsumerService {
     if (
       log.action === 'scan.submit' ||
       log.action === 'scan.completed' ||
-      log.action === 'scan.failed'
+      log.action === 'scan.failed' ||
+      log.action === 'scan.reviewed' ||
+      log.action === 'scan.retake_requested'
     ) {
       if (log.targetId) {
         const scan = await this.prisma.nailScan.findUnique({
@@ -441,7 +445,11 @@ export class NotificationEventConsumerService {
             ? 'scan.submitted'
             : log.action === 'scan.completed'
               ? 'scan.completed'
-              : 'scan.failed';
+              : log.action === 'scan.reviewed'
+                ? 'scan.reviewed'
+                : log.action === 'scan.retake_requested'
+                  ? 'scan.retake_requested'
+                  : 'scan.failed';
         add(scan?.patientId, tpl, 'ai_scan', log.targetId);
       }
       return intents;
